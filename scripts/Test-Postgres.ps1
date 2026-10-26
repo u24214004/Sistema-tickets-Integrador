@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$JavaHome = 'C:\Program Files\Java\jdk-21')
+param([string]$JavaHome = 'C:\Program Files\Java\jdk-21.0.10')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'Import-LocalEnvironment.ps1')
@@ -35,3 +35,4 @@ try {
     $env:JAVA_HOME = $previousJavaHome
     $env:Path = $previousPath
 }
+

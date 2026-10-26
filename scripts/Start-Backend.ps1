@@ -3,7 +3,7 @@ param([switch]$Demo, [switch]$SeedDemo, [string]$JavaHome = $env:JAVA_HOME)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 if (-not $PSBoundParameters.ContainsKey('JavaHome')) {
-    $candidate = 'C:\Program Files\Java\jdk-21'
+    $candidate = 'C:\Program Files\Java\jdk-21.0.10'
     if (Test-Path -LiteralPath $candidate) { $JavaHome = $candidate }
 }
 if (-not $JavaHome -or -not (Test-Path -LiteralPath (Join-Path $JavaHome 'bin\java.exe'))) {
@@ -32,3 +32,4 @@ try {
     $env:APP_DEMO_ENABLED = $previousSeed
     $env:SPRING_PROFILES_ACTIVE = $previousProfiles
 }
+
