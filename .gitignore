@@ -13,3 +13,10 @@ data/
 *.iml
 artifacts/
 *.tsbuildinfo
+
+# Generated frontend bundle copied into the JAR (scripts/Build-Release.ps1)
+backend/src/main/resources/static/
+# Real launcher with credentials; only deploy/iniciar-tickets.example.bat is versioned
+iniciar-tickets.bat
+# Prometheus scrape password (same value as METRICS_PASSWORD)
+monitoring/prometheus/metrics-password.txt

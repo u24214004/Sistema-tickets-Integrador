@@ -1,15 +1,17 @@
+# Common configuration for every environment.
+# Datasource settings live in application-dev.yml and application-prod.yml.
 spring:
   config:
     import: "optional:file:../.env[.properties],optional:file:./.env[.properties]"
   application:
     name: techconsulting-tickets
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:55432/tickets}
-    username: ${DB_USER:tickets}
-    password: ${DB_PASSWORD:}
+  profiles:
+    # Used when no profile is given (mvnw spring-boot:run, IDE).
+    default: dev
   jpa:
     open-in-view: false
     hibernate:
+      # Flyway owns the schema; Hibernate only checks that entities match it.
       ddl-auto: validate
   jackson:
     deserialization:
@@ -20,11 +22,33 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        # health is public; info and prometheus require the metrics user (MetricsSecurityConfig).
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: never
+  info:
+    java:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      # Histogram buckets so Prometheus can compute the p95 latency per endpoint.
+      percentiles-histogram:
+        http.server.requests: true
 app:
   jwt-secret: ${JWT_SECRET:}
   demo:
     enabled: false
   cors-origin: ${CORS_ORIGIN:http://localhost:5173}
+  metrics:
+    # Password Prometheus uses (user "prometheus"). Empty keeps /actuator/prometheus closed.
+    password: ${METRICS_PASSWORD:}
   login:
     max-failures-per-account: ${LOGIN_MAX_FAILURES_PER_ACCOUNT:5}
     max-failures-per-address: ${LOGIN_MAX_FAILURES_PER_ADDRESS:20}
