@@ -1,0 +1,11 @@
+# Development: local PostgreSQL from compose.yml, values usually come from the root .env file.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:55432/tickets}
+    username: ${DB_USER:tickets}
+    password: ${DB_PASSWORD:}
+logging:
+  level:
+    pe.edu.utp.tickets: DEBUG
+    # Shows generated SQL while programming; never enabled in prod.
+    org.hibernate.SQL: DEBUG
