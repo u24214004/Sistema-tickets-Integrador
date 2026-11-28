@@ -1,0 +1,79 @@
+# Reglas de alerta del sistema de tickets. Cada regla documenta su acción en
+# docs/monitoreo/PLAN_MONITOREO.md (sección "Alertas").
+groups:
+  - name: tickets-disponibilidad
+    rules:
+      - alert: AplicacionCaida
+        expr: up{job="tickets"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "La aplicación de tickets no responde a Prometheus"
+          action: "Revisar la consola o logs/tickets.log y /actuator/health; reiniciar con iniciar-tickets.bat"
+
+      - alert: TasaDeErroresAlta
+        expr: |
+          100 * sum(rate(http_server_requests_seconds_count{job="tickets", status=~"5.."}[1m]))
+            / sum(rate(http_server_requests_seconds_count{job="tickets", uri!~"/actuator.*"}[1m])) > 5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Más del 5% de las peticiones fallan con error 5xx"
+          action: "Buscar 'Error inesperado' en logs/tickets.log y revisar la conexión a PostgreSQL"
+
+  - name: tickets-rendimiento
+    rules:
+      - alert: LatenciaApiAlta
+        expr: |
+          histogram_quantile(0.95, sum by (le)
+            (rate(http_server_requests_seconds_bucket{job="tickets", uri=~"/api/.*", uri!="/api/reports/tickets.xlsx"}[1m]))) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "El p95 de la API supera 0.5 s"
+          action: "Identificar el endpoint en el panel de latencia y revisar el pool de conexiones"
+
+      - alert: ExportacionExcelLenta
+        expr: |
+          histogram_quantile(0.95, sum by (le)
+            (rate(http_server_requests_seconds_bucket{job="tickets", uri="/api/reports/tickets.xlsx"}[5m]))) > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "El p95 de la exportación a Excel supera 2 s"
+          action: "Revisar en los logs la cantidad de filas exportadas y bajar app.reports.max-rows si es necesario"
+
+      - alert: PoolConexionesSaturado
+        expr: max(hikaricp_connections_pending{job="tickets"}) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hay peticiones esperando una conexión libre a la base de datos"
+          action: "Revisar consultas lentas en PostgreSQL o aumentar spring.datasource.hikari.maximum-pool-size"
+
+      - alert: MemoriaHeapAlta
+        expr: |
+          100 * sum(jvm_memory_used_bytes{job="tickets", area="heap"})
+            / sum(jvm_memory_max_bytes{job="tickets", area="heap"} > 0) > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "La JVM usa más del 90% de la memoria heap"
+          action: "Revisar en JConsole si la memoria baja tras un GC; si no baja, analizar una fuga o ampliar -Xmx"
+
+  - name: tickets-seguridad
+    rules:
+      - alert: PosibleFuerzaBruta
+        expr: sum(rate(tickets_login_attempts_total{job="tickets", outcome=~"failure|blocked"}[5m])) * 60 > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Más de 10 inicios de sesión fallidos o bloqueados por minuto"
+          action: "Buscar 'Inicio de sesión bloqueado' en logs/tickets.log para identificar el origen"

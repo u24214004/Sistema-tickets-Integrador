@@ -11,6 +11,9 @@ set "DB_USER=tickets"
 set "DB_PASSWORD=CAMBIAR"
 REM Minimo 32 caracteres aleatorios. scripts\Initialize-Local.ps1 genera uno valido en .env.
 set "JWT_SECRET=CAMBIAR"
+REM Clave del usuario "prometheus" para /actuator/prometheus. Vacia = metricas cerradas.
+REM Debe coincidir con monitoring\prometheus\metrics-password.txt.
+set "METRICS_PASSWORD="
 set "SERVER_PORT=8080"
 REM 127.0.0.1 solo atiende en esta maquina; usa 0.0.0.0 detras de un proxy HTTPS.
 set "SERVER_ADDRESS=127.0.0.1"

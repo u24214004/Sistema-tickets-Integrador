@@ -126,6 +126,20 @@ El endpoint autenticado es `GET /api/reports/tickets.xlsx`, con parámetros opci
 
 Consulta [la guía de las librerías para APF3](REPORTES_APF3.md) para las evidencias de sustentación. Reinicia el backend después de actualizar las dependencias.
 
+## Monitoreo (Actuator, Prometheus y Grafana)
+
+La app publica métricas con Micrometer en `/actuator/prometheus`: tráfico, latencia con histograma para el p95, errores, JVM, CPU, pool de conexiones HikariCP y la métrica propia `tickets_login_attempts_total`. El endpoint exige el usuario `prometheus` con la contraseña de `METRICS_PASSWORD`; si la variable está vacía, las métricas quedan cerradas. `/actuator/health` sigue siendo público.
+
+| Archivo | Contenido |
+| --- | --- |
+| `monitoring/prometheus/prometheus.yml` | Job `tickets` cada 5 s con autenticación Basic |
+| `monitoring/prometheus/alertas.yml` | 7 alertas: caída, errores 5xx, latencia, Excel lento, pool saturado, heap alto y fuerza bruta |
+| `monitoring/grafana/dashboard-tickets.json` | Dashboard importable con las 4 señales doradas, CPU, login y pool |
+| `scripts/Invoke-Load.ps1` | Genera tráfico autenticado contra la API |
+| `scripts/Get-SystemHealth.ps1` | Semáforo de CPU, RAM, disco, logs y puertos |
+
+Los pasos completos, las consultas PromQL y la matriz del plan están en [el plan de monitoreo](docs/monitoreo/PLAN_MONITOREO.md).
+
 ## Cuentas ficticias de demostración
 
 Todas utilizan la contraseña **Demo2026!**, únicamente en demo o con SeedDemo:

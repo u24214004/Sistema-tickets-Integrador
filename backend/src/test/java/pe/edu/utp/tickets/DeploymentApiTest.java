@@ -1,6 +1,7 @@
 package pe.edu.utp.tickets;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -22,7 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * no other actuator endpoint exposed, and the bundled frontend served without login.
  * src/test/resources/static stands in for the frontend that Build-Release.ps1 copies.
  */
-@SpringBootTest
+// Metrics password pinned empty so the test never depends on a local .env file.
+@SpringBootTest(properties = "app.metrics.password=")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class DeploymentApiTest {
@@ -49,6 +51,15 @@ class DeploymentApiTest {
         for (String endpoint : new String[] {"/actuator/env", "/actuator/beans", "/actuator/configprops"}) {
             mvc.perform(get(endpoint).with(internal)).andExpect(status().isNotFound());
         }
+    }
+
+    @Test
+    void metricsStayClosedWhenNoMetricsPasswordIsConfigured() throws Exception {
+        // When / Then
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/prometheus").with(httpBasic("prometheus", "")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/info")).andExpect(status().isForbidden());
     }
 
     @Test

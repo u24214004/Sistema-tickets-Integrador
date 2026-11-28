@@ -18,6 +18,7 @@ $content = @(
     'DB_USER=tickets'
     ('DB_PASSWORD=' + (New-LocalSecret))
     ('JWT_SECRET=' + (New-LocalSecret))
+    ('METRICS_PASSWORD=' + (New-LocalSecret))
     'CORS_ORIGIN=http://localhost:5173'
 )
 [IO.File]::WriteAllLines($envFile, $content, (New-Object Text.UTF8Encoding $false))
