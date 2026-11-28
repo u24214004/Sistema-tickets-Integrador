@@ -1,0 +1,27 @@
+# Prometheus para el sistema de tickets (taller S31).
+# Uso: copia esta carpeta junto a prometheus.exe y ejecuta
+#   .\prometheus.exe --config.file=prometheus.yml
+global:
+  # 5 s en el laboratorio para ver cambios rápido; en producción se usa de 15 s a 30 s.
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - "alertas.yml"
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "tickets"
+    metrics_path: "/actuator/prometheus"
+    # /actuator/prometheus exige el usuario "prometheus" y el valor de METRICS_PASSWORD de la app.
+    # La clave se lee de un archivo (excluido de Git) para no escribirla en este YAML.
+    basic_auth:
+      username: "prometheus"
+      password_file: "metrics-password.txt"
+    static_configs:
+      - targets: ["localhost:8080"]
+        labels:
+          env: "local"

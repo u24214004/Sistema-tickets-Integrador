@@ -27,7 +27,8 @@ public class DemoData implements CommandLineRunner {
             CompanyRepository companies,
             UserRepository users,
             TicketService tickets,
-            PasswordEncoder passwords) {
+            PasswordEncoder passwords
+    ) {
         this.companies = companies;
         this.users = users;
         this.tickets = tickets;
@@ -56,12 +57,14 @@ public class DemoData implements CommandLineRunner {
                 Severity.ALTA,
                 null
         ));
+
         tickets.create(client, new TicketDtos.CreateRequest(
                 "Consulta sobre cierre mensual",
                 "Solicitamos orientación para ejecutar el cierre del módulo financiero.",
                 Severity.MEDIA,
                 null
         ));
+
         tickets.create(other, new TicketDtos.CreateRequest(
                 "Acceso al módulo de inventario",
                 "El usuario no puede ingresar al módulo de inventario.",

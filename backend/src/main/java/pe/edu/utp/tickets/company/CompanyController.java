@@ -1,6 +1,7 @@
 package pe.edu.utp.tickets.company;
 
 import java.util.List;
+
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,15 +18,13 @@ public class CompanyController {
         this.companies = companies;
     }
 
-    public record CompanyView(
-            Long id,
-            String name
-    ) {}
+    public record CompanyView(Long id, String name) {}
 
     @GetMapping
     @Transactional(readOnly = true)
     public List<CompanyView> list() {
-        return companies.findAll(Sort.by("name")).stream()
+        return companies.findAll(Sort.by("name"))
+                .stream()
                 .map(c -> new CompanyView(c.getId(), c.getName()))
                 .toList();
     }

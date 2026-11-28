@@ -3,6 +3,7 @@ package pe.edu.utp.tickets.ticket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,7 +38,6 @@ public class TicketService {
     @Transactional
     public TicketDtos.View create(AppUser actor, TicketDtos.CreateRequest request) {
         Long companyId;
-
         if (actor.getRole() == Role.CLIENTE) {
             companyId = actor.getCompany().getId();
             if (request.companyId() != null && !request.companyId().equals(companyId)) {
@@ -60,13 +60,42 @@ public class TicketService {
         return TicketDtos.View.of(ticket);
     }
 
-    public TicketDtos.View detail(AppUser actor, long id) {
+    @Transactional
+    public TicketDtos.View update(AppUser actor, long id, TicketDtos.UpdateRequest request) {
         Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
 
         if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
             throw notFound();
         }
 
+        Long companyId = request.companyId() != null ? request.companyId() : ticket.getCompany().getId();
+        if (actor.getRole() == Role.CLIENTE) {
+            if (!Objects.equals(companyId, actor.getCompany().getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Solo puedes editar tickets de tu empresa");
+            }
+        } else {
+            if (companyId == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Selecciona una empresa");
+            }
+        }
+
+        Company company = ticket.getCompany();
+        if (actor.getRole() != Role.CLIENTE) {
+            company = companies.findById(companyId)
+                    .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Empresa no disponible"));
+        }
+
+        ticket.update(company, request.title(), request.description(), request.severity(), request.status());
+        log.info("Ticket actualizado id={} empresa_id={} actor_id={} status={}", ticket.getId(), company.getId(), actor.getId(), request.status());
+
+        return TicketDtos.View.of(ticket);
+    }
+
+    public TicketDtos.View detail(AppUser actor, long id) {
+        Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
+        if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
+            throw notFound();
+        }
         return TicketDtos.View.of(ticket);
     }
 
@@ -105,19 +134,15 @@ public class TicketService {
     private static Specification<Ticket> scope(AppUser actor, TicketStatus status, Severity severity) {
         return (root, query, cb) -> {
             var filters = new ArrayList<Predicate>();
-
             if (actor.getRole() == Role.CLIENTE) {
                 filters.add(cb.equal(root.get("company").get("id"), actor.getCompany().getId()));
             }
-
             if (status != null) {
                 filters.add(cb.equal(root.get("status"), status));
             }
-
             if (severity != null) {
                 filters.add(cb.equal(root.get("severity"), severity));
             }
-
             return cb.and(filters.toArray(Predicate[]::new));
         };
     }

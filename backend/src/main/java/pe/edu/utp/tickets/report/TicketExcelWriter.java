@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
+
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.Multimaps;
@@ -28,17 +29,24 @@ import pe.edu.utp.tickets.ticket.TicketStatus;
 public class TicketExcelWriter {
 
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
+
     private static final String[] HEADERS = {
-            "Código", "Asunto", "Empresa", "Solicitante", "Severidad", "Estado", "Fecha de creación (Lima)"
+            "Código",
+            "Asunto",
+            "Empresa",
+            "Solicitante",
+            "Severidad",
+            "Estado",
+            "Fecha de creación (Lima)"
     };
 
     public byte[] write(
             ImmutableList<TicketDtos.View> tickets,
             TicketStatus status,
             Severity severity,
-            String scope) throws IOException {
+            String scope
+    ) throws IOException {
 
-        // Guava builds stable, immutable groups used by both summary tables.
         var byStatus = Multimaps.index(tickets, TicketDtos.View::status);
         var bySeverity = Multimaps.index(tickets, TicketDtos.View::severity);
 
@@ -65,7 +73,6 @@ public class TicketExcelWriter {
 
             workbook.getCreationHelper().createFormulaEvaluator().evaluateAll();
             workbook.write(output);
-
             return output.toByteArray();
         }
     }
@@ -74,8 +81,8 @@ public class TicketExcelWriter {
             XSSFWorkbook workbook,
             ImmutableList<TicketDtos.View> tickets,
             CellStyle header,
-            CellStyle date) {
-
+            CellStyle date
+    ) {
         Sheet sheet = workbook.createSheet("Tickets");
         Row top = sheet.createRow(0);
         int[] widths = {22, 60, 38, 30, 16, 20, 28};
@@ -116,9 +123,10 @@ public class TicketExcelWriter {
             E[] keys,
             ImmutableListMultimap<E, TicketDtos.View> groups,
             Function<E, String> labels,
-            CellStyle style) {
-
+            CellStyle style
+    ) {
         Row header = sheet.createRow(start);
+
         Cell titleCell = header.createCell(0);
         titleCell.setCellValue(title);
         titleCell.setCellStyle(style);

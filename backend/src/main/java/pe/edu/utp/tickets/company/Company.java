@@ -33,6 +33,10 @@ public class Company {
         return id;
     }
 
+    public String getRuc() {
+        return ruc;
+    }
+
     public String getName() {
         return name;
     }

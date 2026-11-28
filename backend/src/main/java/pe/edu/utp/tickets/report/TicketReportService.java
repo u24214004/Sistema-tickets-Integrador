@@ -2,6 +2,7 @@ package pe.edu.utp.tickets.report;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
+
 import com.google.common.base.Stopwatch;
 import com.google.common.collect.ImmutableList;
 import org.slf4j.Logger;
@@ -29,7 +30,8 @@ public class TicketReportService {
     public TicketReportService(
             TicketService tickets,
             TicketExcelWriter writer,
-            @Value("${app.reports.max-rows:5000}") int limit) {
+            @Value("${app.reports.max-rows:5000}") int limit
+    ) {
         if (limit < 1 || limit > 10000) {
             throw new IllegalArgumentException("El límite de reportes debe estar entre 1 y 10000");
         }

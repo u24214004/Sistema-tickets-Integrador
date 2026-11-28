@@ -2,6 +2,7 @@ package pe.edu.utp.tickets;
 
 import java.util.Base64;
 import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,6 @@ class TicketApiTest {
 
     private String login(String email) throws Exception {
         String body = json.writeValueAsString(Map.of("email", email, "password", "Demo2026!"));
-
         var result = mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -85,7 +85,6 @@ class TicketApiTest {
     @Test
     void clientCannotReadOtherCompanyTicket() throws Exception {
         String otherToken = login("otrocliente@demo.local");
-
         var created = mvc.perform(post("/api/tickets")
                         .header("Authorization", "Bearer " + otherToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -94,8 +93,8 @@ class TicketApiTest {
                 .andReturn();
 
         long id = json.readTree(created.getResponse().getContentAsString()).get("id").asLong();
-        String token = login("cliente@demo.local");
 
+        String token = login("cliente@demo.local");
         mvc.perform(get("/api/tickets/" + id)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
@@ -122,7 +121,6 @@ class TicketApiTest {
     @Test
     void internalUserCanSelectCompany() throws Exception {
         String token = login("equipo@demo.local");
-
         mvc.perform(post("/api/tickets")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

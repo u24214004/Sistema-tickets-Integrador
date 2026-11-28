@@ -2,6 +2,7 @@ package pe.edu.utp.tickets.ticket;
 
 import java.time.Instant;
 import java.time.ZoneId;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -69,7 +70,7 @@ public class Ticket {
 
     public String getCode() {
         int year = createdAt.atZone(ZoneId.of("America/Lima")).getYear();
-        return String.format("TC-%d-%05d", year, id);
+        return "TC-" + year + "-" + String.format("%05d", id);
     }
 
     public Company getCompany() {
@@ -98,5 +99,13 @@ public class Ticket {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public void update(Company company, String title, String description, Severity severity, TicketStatus status) {
+        this.company = company;
+        this.title = StringUtils.normalizeSpace(title);
+        this.description = StringUtils.strip(description);
+        this.severity = severity;
+        this.status = status;
     }
 }

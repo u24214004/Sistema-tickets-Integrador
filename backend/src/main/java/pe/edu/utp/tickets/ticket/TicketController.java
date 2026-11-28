@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,7 +35,8 @@ public class TicketController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) TicketStatus status,
-            @RequestParam(required = false) Severity severity) {
+            @RequestParam(required = false) Severity severity
+    ) {
         return tickets.list(current.resolve(jwt), page, size, status, severity);
     }
 
@@ -44,7 +46,10 @@ public class TicketController {
     }
 
     @GetMapping("/{id}")
-    public TicketDtos.View detail(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    public TicketDtos.View detail(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
         return tickets.detail(current.resolve(jwt), id);
     }
 
@@ -53,7 +58,18 @@ public class TicketController {
     @Transactional
     public TicketDtos.View create(
             @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody TicketDtos.CreateRequest request) {
+            @Valid @RequestBody TicketDtos.CreateRequest request
+    ) {
         return tickets.create(current.resolve(jwt), request);
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public TicketDtos.View update(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id,
+            @Valid @RequestBody TicketDtos.UpdateRequest request
+    ) {
+        return tickets.update(current.resolve(jwt), id, request);
     }
 }

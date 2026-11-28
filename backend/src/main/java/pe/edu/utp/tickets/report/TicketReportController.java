@@ -33,8 +33,8 @@ public class TicketReportController {
     public ResponseEntity<byte[]> export(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) TicketStatus status,
-            @RequestParam(required = false) Severity severity) {
-
+            @RequestParam(required = false) Severity severity
+    ) {
         byte[] file = reports.export(current.resolve(jwt), status, severity);
 
         return ResponseEntity.ok()
