@@ -48,6 +48,8 @@ describe("Acceso a la mesa de servicio", () => {
       companyId: 1,
       companyName: "Andina",
       requesterName: "Cliente Demo",
+      assigneeId: null,
+      assigneeName: null,
       severity: "ALTA",
       status: "ABIERTO",
       createdAt: "2026-10-13T15:00:00Z",

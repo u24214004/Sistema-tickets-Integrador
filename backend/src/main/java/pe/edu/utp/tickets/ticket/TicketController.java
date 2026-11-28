@@ -35,9 +35,10 @@ public class TicketController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) TicketStatus status,
-            @RequestParam(required = false) Severity severity
+            @RequestParam(required = false) Severity severity,
+            @RequestParam(required = false) String assignee
     ) {
-        return tickets.list(current.resolve(jwt), page, size, status, severity);
+        return tickets.list(current.resolve(jwt), page, size, status, severity, assignee);
     }
 
     @GetMapping("/summary")
@@ -71,5 +72,15 @@ public class TicketController {
             @Valid @RequestBody TicketDtos.UpdateRequest request
     ) {
         return tickets.update(current.resolve(jwt), id, request);
+    }
+
+    @PutMapping("/{id}/assignee")
+    @Transactional
+    public TicketDtos.View assign(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id,
+            @Valid @RequestBody TicketDtos.AssignRequest request
+    ) {
+        return tickets.assign(current.resolve(jwt), id, request);
     }
 }

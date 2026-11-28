@@ -34,6 +34,10 @@ public class Ticket {
     @JoinColumn(name = "requester_id", nullable = false)
     private AppUser requester;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assignee_id")
+    private AppUser assignee;
+
     @Column(nullable = false, length = 150)
     private String title;
 
@@ -79,6 +83,14 @@ public class Ticket {
 
     public AppUser getRequester() {
         return requester;
+    }
+
+    public AppUser getAssignee() {
+        return assignee;
+    }
+
+    public void assignTo(AppUser assignee) {
+        this.assignee = assignee;
     }
 
     public String getTitle() {

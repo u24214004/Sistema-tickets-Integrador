@@ -24,7 +24,14 @@ export interface Ticket {
   severity: Severity;
   status: TicketStatus;
   createdAt: string;
+  assigneeId: number | null;
+  assigneeName: string | null;
 }
+export interface Agent {
+  id: number;
+  name: string;
+}
+export type AssigneeFilter = "" | "me" | "none";
 export interface TicketPage {
   content: Ticket[];
   totalElements: number;

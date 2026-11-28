@@ -47,11 +47,12 @@ public class DemoData implements CommandLineRunner {
 
         String hash = passwords.encode("Demo2026!");
 
-        users.save(new AppUser("Equipo TechConsulting", "equipo@demo.local", hash, Role.INTERNO, null));
+        AppUser team = users.save(new AppUser("Equipo TechConsulting", "equipo@demo.local", hash, Role.INTERNO, null));
+        AppUser consultant = users.save(new AppUser("Lucía Ramos", "consultor@demo.local", hash, Role.INTERNO, null));
         AppUser client = users.save(new AppUser("Valeria Mendoza", "cliente@demo.local", hash, Role.CLIENTE, first));
         AppUser other = users.save(new AppUser("Diego Torres", "otrocliente@demo.local", hash, Role.CLIENTE, second));
 
-        tickets.create(client, new TicketDtos.CreateRequest(
+        var invoice = tickets.create(client, new TicketDtos.CreateRequest(
                 "Error al contabilizar una factura",
                 "SAP muestra un error al contabilizar la factura del proveedor.",
                 Severity.ALTA,
@@ -71,5 +72,7 @@ public class DemoData implements CommandLineRunner {
                 Severity.CRITICA,
                 null
         ));
+
+        tickets.assign(team, invoice.id(), new TicketDtos.AssignRequest(consultant.getId()));
     }
 }
