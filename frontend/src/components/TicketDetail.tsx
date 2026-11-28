@@ -9,6 +9,7 @@ import {
   type Ticket,
 } from "../types";
 import Modal from "./Modal";
+import TicketTimeline from "./TicketTimeline";
 export default function TicketDetail({
   ticket,
   session,
@@ -125,6 +126,11 @@ export default function TicketDetail({
             <dd>{formatDate(ticket.createdAt)}</dd>
           </div>
         </dl>
+        <TicketTimeline
+          ticket={ticket}
+          token={session.token}
+          onExpired={onExpired}
+        />
         {error ? (
           <div className="error" role="alert">
             {error}

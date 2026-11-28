@@ -1,5 +1,7 @@
 package pe.edu.utp.tickets.ticket;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -52,6 +54,14 @@ public class TicketController {
             @PathVariable long id
     ) {
         return tickets.detail(current.resolve(jwt), id);
+    }
+
+    @GetMapping("/{id}/events")
+    public List<TicketDtos.EventView> history(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
+        return tickets.history(current.resolve(jwt), id);
     }
 
     @PostMapping

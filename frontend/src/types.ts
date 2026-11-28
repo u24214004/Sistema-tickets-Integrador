@@ -27,6 +27,13 @@ export interface Ticket {
   assigneeId: number | null;
   assigneeName: string | null;
 }
+export interface TicketEvent {
+  id: number;
+  action: "CREACION" | "CAMBIO_ESTADO" | "EDICION" | "ASIGNACION" | string;
+  detail: string | null;
+  actorName: string;
+  occurredAt: string;
+}
 export interface Agent {
   id: number;
   name: string;

@@ -12,7 +12,7 @@ Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gest
 - Correlativo estable TC-AÑO-ID, calculado a partir del identificador y la fecha de creación.
 - Indicadores consultados en la API: total, abiertos, en proceso y resueltos.
 - Aislamiento de empresas en el backend; el cliente no elige otra empresa.
-- Historial en `ticket_events` dentro de la misma transacción: creación (`CREACION`), cambio de estado (`CAMBIO_ESTADO`, con estado anterior y nuevo) y edición (`EDICION`, con los campos modificados) y asignación (`ASIGNACION`, con el nombre del responsable).
+- Historial en `ticket_events` dentro de la misma transacción: creación (`CREACION`), cambio de estado (`CAMBIO_ESTADO`, con estado anterior y nuevo) y edición (`EDICION`, con los campos modificados) y asignación (`ASIGNACION`, con el nombre del responsable). El detalle del ticket muestra este historial como línea de tiempo, con autor y fecha de cada movimiento.
 - Migraciones Flyway, Logback con rotación y Commons Lang para normalización.
 - Exportación Excel de tickets con Apache POI y resúmenes preparados con Guava.
 
@@ -116,12 +116,13 @@ Problemas frecuentes:
 | `UnsupportedClassVersionError` | Se ejecutó con un Java anterior a 21 | Define `JAVA_HOME` con un JDK 21; el `.bat` lo usa automáticamente |
 | `/` responde `404` "Recurso no encontrado" | El JAR se generó sin el frontend | Genera el JAR con `Build-Release.ps1`, no con `mvnw package` solo |
 
-## Asignación de tickets
+## Asignación e historial de tickets
 
 | Endpoint | Quién | Descripción |
 | --- | --- | --- |
 | `GET /api/users/agents` | INTERNO | Usuarios internos que pueden ser responsables |
 | `PUT /api/tickets/{id}/assignee` | INTERNO | Cuerpo `{"assigneeId": 2}`; `null` deja el ticket sin responsable |
+| `GET /api/tickets/{id}/events` | Todos (cliente: solo su empresa) | Historial cronológico: acción, detalle, autor y fecha |
 | `GET /api/tickets?assignee=me` | Todos | Tickets asignados al usuario actual; `assignee=none` lista los que no tienen responsable |
 
 Un CLIENTE que intenta asignar recibe `403`, y asignar a un usuario CLIENTE responde `400`. Asignar al mismo responsable no genera un nuevo evento. La columna `tickets.assignee_id` se crea con la migración `V3__ticket_assignee.sql`.
@@ -186,7 +187,7 @@ La suite de API verifica autenticación, manipulación de JWT, separación de cl
 
 El token se conserva solo en memoria del navegador; recargar exige iniciar sesión. Salir descarta el token local, pero no revoca JWT ya emitidos (expiran a la hora). Se usa Authorization Bearer, sin cookies de autenticación, por lo que CSRF está deshabilitado en esta API stateless. Las contraseñas y los tokens no se registran en logs. .env está excluido de Git. Los servicios se enlazan a loopback para uso local.
 
-Los tickets se crean abiertos. Solo un usuario INTERNO puede cambiar el estado; si un CLIENTE lo intenta, la API responde `403`. Los indicadores no simulan actividad. El historial se registra en la base de datos, pero todavía no se muestra en la interfaz ni se garantiza inmutabilidad frente a administradores de la base de datos.
+Los tickets se crean abiertos. Solo un usuario INTERNO puede cambiar el estado; si un CLIENTE lo intenta, la API responde `403`. Los indicadores no simulan actividad. El historial se muestra en el detalle del ticket con las mismas reglas de visibilidad que el ticket; no se garantiza inmutabilidad frente a administradores de la base de datos.
 
 El login limita los intentos fallidos: tras 5 fallos seguidos de una misma cuenta, o 20 desde una misma dirección IP, responde `429` con la cabecera `Retry-After` durante 15 minutos. Los límites se ajustan con `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_ADDRESS` y `LOGIN_LOCK_DURATION` (por ejemplo `15m`). Todas las respuestas incluyen `Content-Security-Policy`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y `X-Content-Type-Options`; `Strict-Transport-Security` se envía solo sobre HTTPS. El detalle está en el [reporte de hallazgos de seguridad](docs/seguridad/REPORTE_HALLAZGOS.md).
 

@@ -86,6 +86,18 @@ public final class TicketDtos {
         }
     }
 
+    public record EventView(
+            Long id,
+            String action,
+            String detail,
+            String actorName,
+            Instant occurredAt
+    ) {
+        public static EventView of(TicketEvent e) {
+            return new EventView(e.getId(), e.getAction(), e.getDetail(), e.getActor().getName(), e.getOccurredAt());
+        }
+    }
+
     public record PageView(
             List<View> content,
             long totalElements,
