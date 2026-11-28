@@ -9,6 +9,7 @@ import {
   type Ticket,
   type TicketStatus,
   type Severity,
+  type AssigneeFilter,
 } from "../types";
 import TicketForm from "./TicketForm";
 import ReportDownloadButton from "./ReportDownloadButton";
@@ -30,6 +31,7 @@ export default function Dashboard({
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState("");
   const [severity, setSeverity] = useState("");
+  const [assignee, setAssignee] = useState<AssigneeFilter>("");
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -44,6 +46,7 @@ export default function Dashboard({
     const query = new URLSearchParams({ page: String(page), size: "10" });
     if (status) query.set("status", status);
     if (severity) query.set("severity", severity);
+    if (assignee) query.set("assignee", assignee);
     Promise.all([
       request<TicketPage>(`/tickets?${query}`, session.token),
       request<Summary>("/tickets/summary", session.token),
@@ -68,7 +71,7 @@ export default function Dashboard({
     return () => {
       active = false;
     };
-  }, [session.token, page, status, severity, refresh, onExpired]);
+  }, [session.token, page, status, severity, assignee, refresh, onExpired]);
   const openDetail = async (ticket: Ticket) => {
     setError("");
     try {
@@ -88,8 +91,18 @@ export default function Dashboard({
     setPage(0);
     setStatus("");
     setSeverity("");
+    setAssignee("");
     setRefresh((value) => value + 1);
     if (isEdit) setDetail(ticket);
+  }, []);
+  const assigned = useCallback((ticket: Ticket) => {
+    setDetail(ticket);
+    setNotice(
+      ticket.assigneeName
+        ? `Ticket ${ticket.code} asignado a ${ticket.assigneeName}.`
+        : `Ticket ${ticket.code} quedó sin responsable.`,
+    );
+    setRefresh((value) => value + 1);
   }, []);
   return (
     <div className="app-layout">
@@ -195,6 +208,23 @@ export default function Dashboard({
                   ))}
                 </select>
               </div>
+              {session.user.role === "INTERNO" ? (
+                <div>
+                  <label htmlFor="assignee-filter">Responsable</label>
+                  <select
+                    id="assignee-filter"
+                    value={assignee}
+                    onChange={(e) => {
+                      setAssignee(e.target.value as AssigneeFilter);
+                      setPage(0);
+                    }}
+                  >
+                    <option value="">Todos</option>
+                    <option value="me">Asignados a mí</option>
+                    <option value="none">Sin asignar</option>
+                  </select>
+                </div>
+              ) : null}
               <span className="scope-label">
                 {session.user.role === "INTERNO"
                   ? "Vista de todas las empresas"
@@ -229,6 +259,9 @@ export default function Dashboard({
       {detail && !editing ? (
         <TicketDetail
           ticket={detail}
+          session={session}
+          onAssigned={assigned}
+          onExpired={onExpired}
           onClose={() => setDetail(null)}
           onEdit={(ticket) => {
             setDetail(null);

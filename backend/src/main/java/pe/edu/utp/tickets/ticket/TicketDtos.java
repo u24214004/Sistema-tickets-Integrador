@@ -49,6 +49,11 @@ public final class TicketDtos {
             Long companyId
     ) {}
 
+    public record AssignRequest(
+            @Positive
+            Long assigneeId
+    ) {}
+
     public record View(
             Long id,
             String code,
@@ -59,7 +64,9 @@ public final class TicketDtos {
             String requesterName,
             Severity severity,
             TicketStatus status,
-            Instant createdAt
+            Instant createdAt,
+            Long assigneeId,
+            String assigneeName
     ) {
         public static View of(Ticket t) {
             return new View(
@@ -72,7 +79,9 @@ public final class TicketDtos {
                     t.getRequester().getName(),
                     t.getSeverity(),
                     t.getStatus(),
-                    t.getCreatedAt()
+                    t.getCreatedAt(),
+                    t.getAssignee() == null ? null : t.getAssignee().getId(),
+                    t.getAssignee() == null ? null : t.getAssignee().getName()
             );
         }
     }

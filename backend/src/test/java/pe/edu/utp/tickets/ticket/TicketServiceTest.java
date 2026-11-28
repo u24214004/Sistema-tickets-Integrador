@@ -27,6 +27,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import pe.edu.utp.tickets.api.ApiException;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
+import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
 import pe.edu.utp.tickets.company.CompanyRepository;
 
@@ -41,6 +42,9 @@ class TicketServiceTest {
 
     @Mock
     private EventRepository events;
+
+    @Mock
+    private UserRepository users;
 
     @InjectMocks
     private TicketService service;
@@ -235,6 +239,64 @@ class TicketServiceTest {
         service.update(client, 13L, request);
 
         // Then
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void internalUserAssignsTicketAndAssignmentIsRecorded() {
+        // Given
+        var existing = ticket(14L, acme);
+        var consultant = user(21L, Role.INTERNO, null);
+        when(tickets.findById(14L)).thenReturn(Optional.of(existing));
+        when(users.findById(21L)).thenReturn(Optional.of(consultant));
+
+        // When
+        var view = service.assign(agent, 14L, new TicketDtos.AssignRequest(21L));
+
+        // Then
+        assertThat(view.assigneeId()).isEqualTo(21L);
+        assertThat(view.assigneeName()).isEqualTo("Usuario 21");
+        var event = ArgumentCaptor.forClass(TicketEvent.class);
+        verify(events).save(event.capture());
+        assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.ASSIGNED);
+        assertThat(event.getValue().getDetail()).isEqualTo("Usuario 21");
+    }
+
+    @Test
+    void reassigningToSameResponsibleRecordsNoEvent() {
+        // Given
+        var consultant = user(21L, Role.INTERNO, null);
+        var existing = ticket(15L, acme);
+        existing.assignTo(consultant);
+        when(tickets.findById(15L)).thenReturn(Optional.of(existing));
+        when(users.findById(21L)).thenReturn(Optional.of(consultant));
+
+        // When
+        service.assign(agent, 15L, new TicketDtos.AssignRequest(21L));
+
+        // Then
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void clientCannotAssignTickets() {
+        // When / Then
+        assertThatThrownBy(() -> service.assign(client, 1L, new TicketDtos.AssignRequest(20L)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(tickets, users, events);
+    }
+
+    @Test
+    void clientUserCannotBeAssignedAsResponsible() {
+        // Given
+        when(tickets.findById(16L)).thenReturn(Optional.of(ticket(16L, acme)));
+        when(users.findById(10L)).thenReturn(Optional.of(client));
+
+        // When / Then
+        assertThatThrownBy(() -> service.assign(agent, 16L, new TicketDtos.AssignRequest(10L)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
         verifyNoInteractions(events);
     }
 

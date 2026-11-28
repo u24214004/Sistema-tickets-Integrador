@@ -21,6 +21,7 @@ public class TicketEvent {
     public static final String CREATED = "CREACION";
     public static final String STATUS_CHANGED = "CAMBIO_ESTADO";
     public static final String EDITED = "EDICION";
+    public static final String ASSIGNED = "ASIGNACION";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,6 +61,10 @@ public class TicketEvent {
 
     public static TicketEvent statusChanged(Ticket ticket, AppUser actor, TicketStatus from, TicketStatus to) {
         return new TicketEvent(ticket, actor, STATUS_CHANGED, from + " -> " + to);
+    }
+
+    public static TicketEvent assigned(Ticket ticket, AppUser actor, AppUser assignee) {
+        return new TicketEvent(ticket, actor, ASSIGNED, assignee == null ? "Sin asignar" : assignee.getName());
     }
 
     public static TicketEvent edited(Ticket ticket, AppUser actor, List<String> fields) {

@@ -771,6 +771,15 @@ tbody tr:hover {
   font-size: 13px;
   margin: 4px 0 0;
 }
+.assignee-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.assignee-control select {
+  min-width: 200px;
+}
 @media (min-width: 1600px) {
   .login-story {
     padding: 65px 85px;

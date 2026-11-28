@@ -1,19 +1,67 @@
+import { useEffect, useState } from "react";
+import { ApiError, request } from "../api";
 import {
   formatDate,
   severityLabels,
   statusLabels,
+  type Agent,
+  type Session,
   type Ticket,
 } from "../types";
 import Modal from "./Modal";
 export default function TicketDetail({
   ticket,
+  session,
   onClose,
   onEdit,
+  onAssigned,
+  onExpired,
 }: {
   ticket: Ticket;
+  session: Session;
   onClose: () => void;
   onEdit: (ticket: Ticket) => void;
+  onAssigned: (ticket: Ticket) => void;
+  onExpired: () => void;
 }) {
+  const internal = session.user.role === "INTERNO";
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [assigning, setAssigning] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!internal) return;
+    let active = true;
+    request<Agent[]>("/users/agents", session.token)
+      .then((data) => {
+        if (active) setAgents(data);
+      })
+      .catch((failure) => {
+        if (!active) return;
+        if (failure.status === 401) onExpired();
+        else setError(failure.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [internal, session.token, onExpired]);
+  const assign = async (assigneeId: number | null) => {
+    setError("");
+    setAssigning(true);
+    try {
+      onAssigned(
+        await request<Ticket>(`/tickets/${ticket.id}/assignee`, session.token, {
+          method: "PUT",
+          body: JSON.stringify({ assigneeId }),
+        }),
+      );
+    } catch (failure) {
+      const problem = failure as ApiError;
+      if (problem.status === 401) onExpired();
+      else setError(problem.message);
+    } finally {
+      setAssigning(false);
+    }
+  };
   return (
     <Modal title={ticket.code} onClose={onClose}>
       <div className="ticket-detail">
@@ -37,10 +85,51 @@ export default function TicketDetail({
             <dd>{ticket.requesterName}</dd>
           </div>
           <div>
+            <dt>Responsable</dt>
+            <dd>
+              {internal ? (
+                <span className="assignee-control">
+                  <select
+                    aria-label="Responsable"
+                    value={ticket.assigneeId ?? ""}
+                    disabled={assigning}
+                    onChange={(e) =>
+                      assign(e.target.value ? Number(e.target.value) : null)
+                    }
+                  >
+                    <option value="">Sin asignar</option>
+                    {agents.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                  {ticket.assigneeId !== session.user.id ? (
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={assigning}
+                      onClick={() => assign(session.user.id)}
+                    >
+                      Asignarme
+                    </button>
+                  ) : null}
+                </span>
+              ) : (
+                (ticket.assigneeName ?? "Pendiente de asignación")
+              )}
+            </dd>
+          </div>
+          <div>
             <dt>Registrado</dt>
             <dd>{formatDate(ticket.createdAt)}</dd>
           </div>
         </dl>
+        {error ? (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        ) : null}
         <div className="modal-actions">
           <button className="secondary" onClick={onClose}>
             Volver a la bandeja

@@ -8,10 +8,11 @@ Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gest
 - Dos roles: INTERNO (administrador/consultor) y CLIENTE.
 - Creación, listado paginado, filtros, detalle y edición de tickets.
 - Cambio de estado reservado al equipo INTERNO; el cliente puede corregir asunto, descripción y severidad de sus tickets.
+- Asignación de un responsable del equipo INTERNO desde el detalle del ticket (o "Asignarme"), columna Responsable en la bandeja y filtro "Asignados a mí" / "Sin asignar". El cliente ve quién atiende su ticket, pero no puede asignar.
 - Correlativo estable TC-AÑO-ID, calculado a partir del identificador y la fecha de creación.
 - Indicadores consultados en la API: total, abiertos, en proceso y resueltos.
 - Aislamiento de empresas en el backend; el cliente no elige otra empresa.
-- Historial en `ticket_events` dentro de la misma transacción: creación (`CREACION`), cambio de estado (`CAMBIO_ESTADO`, con estado anterior y nuevo) y edición (`EDICION`, con los campos modificados).
+- Historial en `ticket_events` dentro de la misma transacción: creación (`CREACION`), cambio de estado (`CAMBIO_ESTADO`, con estado anterior y nuevo) y edición (`EDICION`, con los campos modificados) y asignación (`ASIGNACION`, con el nombre del responsable).
 - Migraciones Flyway, Logback con rotación y Commons Lang para normalización.
 - Exportación Excel de tickets con Apache POI y resúmenes preparados con Guava.
 
@@ -115,6 +116,16 @@ Problemas frecuentes:
 | `UnsupportedClassVersionError` | Se ejecutó con un Java anterior a 21 | Define `JAVA_HOME` con un JDK 21; el `.bat` lo usa automáticamente |
 | `/` responde `404` "Recurso no encontrado" | El JAR se generó sin el frontend | Genera el JAR con `Build-Release.ps1`, no con `mvnw package` solo |
 
+## Asignación de tickets
+
+| Endpoint | Quién | Descripción |
+| --- | --- | --- |
+| `GET /api/users/agents` | INTERNO | Usuarios internos que pueden ser responsables |
+| `PUT /api/tickets/{id}/assignee` | INTERNO | Cuerpo `{"assigneeId": 2}`; `null` deja el ticket sin responsable |
+| `GET /api/tickets?assignee=me` | Todos | Tickets asignados al usuario actual; `assignee=none` lista los que no tienen responsable |
+
+Un CLIENTE que intenta asignar recibe `403`, y asignar a un usuario CLIENTE responde `400`. Asignar al mismo responsable no genera un nuevo evento. La columna `tickets.assignee_id` se crea con la migración `V3__ticket_assignee.sql`.
+
 ## Exportar tickets a Excel (POI + Guava)
 
 En la bandeja pulsa **Exportar Excel**. El archivo `tickets.xlsx` contiene detalle de tickets y una hoja de resumen por estado y severidad. Respeta los filtros activos, incluye todas las páginas y mantiene los permisos de cada empresa. El máximo predeterminado es 5000 tickets: si se excede, se pide filtrar, sin truncar el archivo.
@@ -148,6 +159,7 @@ Todas utilizan la contraseña **Demo2026!**, únicamente en demo o con SeedDemo:
 | Cuenta | Perfil | Empresa |
 | --- | --- | --- |
 | equipo@demo.local | Interno | Todas |
+| consultor@demo.local | Interno (Lucía Ramos, responsable del primer ticket) | Todas |
 | cliente@demo.local | Cliente | Andina Industrial |
 | otrocliente@demo.local | Cliente | Comercial del Pacífico |
 

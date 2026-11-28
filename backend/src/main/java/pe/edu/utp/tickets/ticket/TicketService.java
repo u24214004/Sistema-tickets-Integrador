@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.tickets.api.ApiException;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
+import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
 import pe.edu.utp.tickets.company.CompanyRepository;
 
@@ -28,11 +29,18 @@ public class TicketService {
     private final TicketRepository tickets;
     private final CompanyRepository companies;
     private final EventRepository events;
+    private final UserRepository users;
 
-    public TicketService(TicketRepository tickets, CompanyRepository companies, EventRepository events) {
+    public TicketService(
+            TicketRepository tickets,
+            CompanyRepository companies,
+            EventRepository events,
+            UserRepository users
+    ) {
         this.tickets = tickets;
         this.companies = companies;
         this.events = events;
+        this.users = users;
     }
 
     @Transactional
@@ -97,6 +105,31 @@ public class TicketService {
         return TicketDtos.View.of(ticket);
     }
 
+    @Transactional
+    public TicketDtos.View assign(AppUser actor, long id, TicketDtos.AssignRequest request) {
+        if (actor.getRole() != Role.INTERNO) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede asignar tickets");
+        }
+        Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
+
+        AppUser assignee = null;
+        if (request.assigneeId() != null) {
+            assignee = users.findById(request.assigneeId())
+                    .filter(u -> u.getRole() == Role.INTERNO)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.BAD_REQUEST, "El responsable debe ser un usuario del equipo interno"));
+        }
+
+        Long previousId = ticket.getAssignee() == null ? null : ticket.getAssignee().getId();
+        Long newId = assignee == null ? null : assignee.getId();
+        if (!Objects.equals(previousId, newId)) {
+            ticket.assignTo(assignee);
+            events.save(TicketEvent.assigned(ticket, actor, assignee));
+            log.info("Ticket asignado id={} responsable_id={} actor_id={}", ticket.getId(), newId, actor.getId());
+        }
+        return TicketDtos.View.of(ticket);
+    }
+
     public TicketDtos.View detail(AppUser actor, long id) {
         Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
         if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
@@ -106,12 +139,23 @@ public class TicketService {
     }
 
     public TicketDtos.PageView list(AppUser actor, int page, int size, TicketStatus status, Severity severity) {
+        return list(actor, page, size, status, severity, null);
+    }
+
+    /**
+     * @param assignee {@code "me"} for tickets assigned to the actor, {@code "none"} for unassigned
+     *                 tickets, or {@code null} for no filter.
+     */
+    public TicketDtos.PageView list(
+            AppUser actor, int page, int size, TicketStatus status, Severity severity, String assignee
+    ) {
         if (page < 0 || size < 1 || size > 50) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Paginación inválida");
         }
 
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        return TicketDtos.PageView.of(tickets.findAll(scope(actor, status, severity), pageable));
+        var spec = scope(actor, status, severity).and(assigneeFilter(actor, assignee));
+        return TicketDtos.PageView.of(tickets.findAll(spec, pageable));
     }
 
     public List<TicketDtos.View> reportRows(AppUser actor, TicketStatus status, Severity severity, int limit) {
@@ -150,6 +194,17 @@ public class TicketService {
                 filters.add(cb.equal(root.get("severity"), severity));
             }
             return cb.and(filters.toArray(Predicate[]::new));
+        };
+    }
+
+    private static Specification<Ticket> assigneeFilter(AppUser actor, String assignee) {
+        if (assignee == null || assignee.isBlank()) {
+            return (root, query, cb) -> cb.conjunction();
+        }
+        return switch (assignee) {
+            case "me" -> (root, query, cb) -> cb.equal(root.get("assignee").get("id"), actor.getId());
+            case "none" -> (root, query, cb) -> cb.isNull(root.get("assignee"));
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "Filtro de responsable inválido");
         };
     }
 
