@@ -66,6 +66,54 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 ```
 
+## Perfiles de configuración
+
+| Perfil | Uso | Base de datos | Configuración |
+| --- | --- | --- | --- |
+| `dev` (por defecto) | Programar en local | PostgreSQL de `compose.yml` | `application-dev.yml`; lee `.env`, muestra el SQL y usa logs DEBUG |
+| `prod` | Despliegue | PostgreSQL indicado por variables | `application-prod.yml`; sin valores por defecto, sin SQL en consola, logs INFO |
+| `demo` | Probar sin instalar nada | H2 en memoria con datos ficticios | `application-demo.yml` |
+| `test` | Pruebas automáticas | H2 en memoria | `src/test/resources/application-test.yml` |
+
+`application.yml` tiene lo común a todos: Flyway controla el esquema (`ddl-auto: validate`), los errores no muestran detalles internos y Actuator publica solo `/actuator/health`, sin detalles y sin pedir inicio de sesión.
+
+## Cómo desplegar (un solo JAR en perfil prod)
+
+En producción el frontend compilado viaja dentro del JAR: un solo archivo, un solo puerto y sin CORS. `scripts/Build-Release.ps1` hace los tres pasos y no omite las pruebas; si alguna falla, no se genera el JAR.
+
+1. **Compilar e integrar** (frontend → `backend/src/main/resources/static` → `mvn clean package`) y copiar el resultado a la carpeta que hace de servidor:
+
+   ```powershell
+   .\scripts\Build-Release.ps1 -DeployDir C:\despliegue\tickets
+   ```
+
+   Se generan `backend\target\tickets-0.8.0.jar` y, en la carpeta de despliegue, el JAR más `iniciar-tickets.bat`, copiado desde la plantilla `deploy\iniciar-tickets.example.bat`.
+
+2. **Configurar el servidor**: en `C:\despliegue\tickets\iniciar-tickets.bat`, completa `DB_URL`, `DB_USER`, `DB_PASSWORD` y `JWT_SECRET` (32 caracteres o más). Ese archivo queda fuera de Git. Para PostgreSQL local, inicia antes `docker compose -p tickets-apf3 up -d --wait`.
+
+3. **Ejecutar**: doble clic en `iniciar-tickets.bat`. La consola debe mostrar `The following 1 profile is active: "prod"`, y los logs se escriben en `C:\despliegue\tickets\logs\tickets.log`.
+
+4. **Verificar**:
+
+   | Nº | Verificación | Resultado esperado |
+   | --- | --- | --- |
+   | 1 | `http://localhost:8080/actuator/health` | `{"status":"UP"}` sin iniciar sesión |
+   | 2 | `http://localhost:8080` | Pantalla de inicio de sesión; luego, la bandeja de tickets |
+   | 3 | `http://localhost:8080/api/tickets` | `401` sin token; la app muestra los datos tras iniciar sesión |
+   | 4 | Exportar Excel desde la bandeja | Descarga `tickets.xlsx` |
+   | 5 | `C:\despliegue\tickets\logs` | Existe `tickets.log` con el arranque |
+   | 6 | Consola del servidor | Perfil `prod` activo y sin líneas de SQL |
+
+Problemas frecuentes:
+
+| Síntoma | Causa | Solución |
+| --- | --- | --- |
+| `'url' must start with "jdbc"` | `DB_URL` no está definida | Revisa `iniciar-tickets.bat` |
+| `JWT_SECRET debe contener al menos 32 bytes` | Falta `JWT_SECRET` o es corto | Usa un valor aleatorio de 32 caracteres o más |
+| `Connection to localhost:55432 refused` | PostgreSQL no está iniciado | `docker compose -p tickets-apf3 up -d --wait` |
+| `UnsupportedClassVersionError` | Se ejecutó con un Java anterior a 21 | Define `JAVA_HOME` con un JDK 21; el `.bat` lo usa automáticamente |
+| `/` responde `404` "Recurso no encontrado" | El JAR se generó sin el frontend | Genera el JAR con `Build-Release.ps1`, no con `mvnw package` solo |
+
 ## Exportar tickets a Excel (POI + Guava)
 
 En la bandeja pulsa **Exportar Excel**. El archivo `tickets.xlsx` contiene detalle de tickets y una hoja de resumen por estado y severidad. Respeta los filtros activos, incluye todas las páginas y mantiene los permisos de cada empresa. El máximo predeterminado es 5000 tickets: si se excede, se pide filtrar, sin truncar el archivo.

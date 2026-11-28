@@ -1,15 +1,17 @@
+# Common configuration for every environment.
+# Datasource settings live in application-dev.yml and application-prod.yml.
 spring:
   config:
     import: "optional:file:../.env[.properties],optional:file:./.env[.properties]"
   application:
     name: techconsulting-tickets
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:55432/tickets}
-    username: ${DB_USER:tickets}
-    password: ${DB_PASSWORD:}
+  profiles:
+    # Used when no profile is given (mvnw spring-boot:run, IDE).
+    default: dev
   jpa:
     open-in-view: false
     hibernate:
+      # Flyway owns the schema; Hibernate only checks that entities match it.
       ddl-auto: validate
   jackson:
     deserialization:
@@ -20,6 +22,15 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only the health check is published; it is the one actuator route SecurityConfig makes public.
+        include: health
+  endpoint:
+    health:
+      show-details: never
 app:
   jwt-secret: ${JWT_SECRET:}
   demo:
