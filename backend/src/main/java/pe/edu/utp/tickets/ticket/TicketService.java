@@ -131,11 +131,24 @@ public class TicketService {
     }
 
     public TicketDtos.View detail(AppUser actor, long id) {
+        return TicketDtos.View.of(visibleTicket(actor, id));
+    }
+
+    /** Chronological history of a ticket, with the same visibility rules as its detail. */
+    public List<TicketDtos.EventView> history(AppUser actor, long id) {
+        Ticket ticket = visibleTicket(actor, id);
+        return events.findByTicketIdOrderByOccurredAtAscIdAsc(ticket.getId())
+                .stream()
+                .map(TicketDtos.EventView::of)
+                .toList();
+    }
+
+    private Ticket visibleTicket(AppUser actor, long id) {
         Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
         if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
             throw notFound();
         }
-        return TicketDtos.View.of(ticket);
+        return ticket;
     }
 
     public TicketDtos.PageView list(AppUser actor, int page, int size, TicketStatus status, Severity severity) {

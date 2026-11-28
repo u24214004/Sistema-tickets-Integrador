@@ -105,6 +105,49 @@ class AssignmentApiTest {
     }
 
     @Test
+    void historyListsCreationAssignmentStatusChangeAndEditionInOrder() throws Exception {
+        String team = login("equipo@demo.local");
+        String client = login("cliente@demo.local");
+        long ticketId = createTicket(client);
+        assign(team, ticketId, "{\"assigneeId\":" + agentId(team, "Lucía Ramos") + "}");
+
+        mvc.perform(put("/api/tickets/" + ticketId)
+                        .header("Authorization", "Bearer " + team)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Asignación\",\"description\":\"Prueba de asignación\","
+                                + "\"severity\":\"MEDIA\",\"status\":\"EN_PROCESO\",\"companyId\":1}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(put("/api/tickets/" + ticketId)
+                        .header("Authorization", "Bearer " + client)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Asignación corregida\",\"description\":\"Prueba de asignación\","
+                                + "\"severity\":\"MEDIA\",\"status\":\"EN_PROCESO\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/tickets/" + ticketId + "/events").header("Authorization", "Bearer " + client))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].action").value("CREACION"))
+                .andExpect(jsonPath("$[0].actorName").value("Valeria Mendoza"))
+                .andExpect(jsonPath("$[1].action").value("ASIGNACION"))
+                .andExpect(jsonPath("$[1].detail").value("Lucía Ramos"))
+                .andExpect(jsonPath("$[2].action").value("CAMBIO_ESTADO"))
+                .andExpect(jsonPath("$[2].detail").value("ABIERTO -> EN_PROCESO"))
+                .andExpect(jsonPath("$[3].action").value("EDICION"))
+                .andExpect(jsonPath("$[3].detail").value("asunto"));
+    }
+
+    @Test
+    void historyOfAnotherCompanyTicketIsNotFound() throws Exception {
+        long ticketId = createTicket(login("cliente@demo.local"));
+
+        mvc.perform(get("/api/tickets/" + ticketId + "/events")
+                        .header("Authorization", "Bearer " + login("otrocliente@demo.local")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void invalidAssigneeFilterIsRejected() throws Exception {
         mvc.perform(get("/api/tickets?assignee=otro")
                         .header("Authorization", "Bearer " + login("equipo@demo.local")))
