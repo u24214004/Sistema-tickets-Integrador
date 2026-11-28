@@ -168,6 +168,76 @@ class TicketServiceTest {
         verifyNoInteractions(companies);
     }
 
+    @Test
+    void clientCannotChangeStatusOfOwnTicket() {
+        // Given
+        var existing = ticket(9L, acme);
+        var request = new TicketDtos.UpdateRequest("Asunto 9", "Detalle",
+                Severity.MEDIA, TicketStatus.RESUELTO, null);
+        when(tickets.findById(9L)).thenReturn(Optional.of(existing));
+
+        // When / Then
+        assertThatThrownBy(() -> service.update(client, 9L, request))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThat(existing.getStatus()).isEqualTo(TicketStatus.ABIERTO);
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void clientEditsOwnTicketKeepingStatusAndEditionIsRecorded() {
+        // Given
+        var existing = ticket(11L, acme);
+        var request = new TicketDtos.UpdateRequest("Asunto corregido", "Detalle",
+                Severity.ALTA, TicketStatus.ABIERTO, null);
+        when(tickets.findById(11L)).thenReturn(Optional.of(existing));
+
+        // When
+        service.update(client, 11L, request);
+
+        // Then
+        var event = ArgumentCaptor.forClass(TicketEvent.class);
+        verify(events).save(event.capture());
+        assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.EDITED);
+        assertThat(event.getValue().getDetail()).isEqualTo("asunto, severidad");
+        assertThat(event.getValue().getActor()).isSameAs(client);
+    }
+
+    @Test
+    void internalStatusChangeIsRecordedWithPreviousAndNewStatus() {
+        // Given
+        var existing = ticket(12L, acme);
+        var request = new TicketDtos.UpdateRequest("Asunto 12", "Detalle",
+                Severity.MEDIA, TicketStatus.EN_PROCESO, 1L);
+        when(tickets.findById(12L)).thenReturn(Optional.of(existing));
+        when(companies.findById(1L)).thenReturn(Optional.of(acme));
+
+        // When
+        service.update(agent, 12L, request);
+
+        // Then
+        var event = ArgumentCaptor.forClass(TicketEvent.class);
+        verify(events).save(event.capture());
+        assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.STATUS_CHANGED);
+        assertThat(event.getValue().getDetail()).isEqualTo("ABIERTO -> EN_PROCESO");
+        assertThat(event.getValue().getActor()).isSameAs(agent);
+    }
+
+    @Test
+    void updateWithoutChangesRecordsNoEvent() {
+        // Given
+        var existing = ticket(13L, acme);
+        var request = new TicketDtos.UpdateRequest("  Asunto   13 ", "Detalle",
+                Severity.MEDIA, TicketStatus.ABIERTO, null);
+        when(tickets.findById(13L)).thenReturn(Optional.of(existing));
+
+        // When
+        service.update(client, 13L, request);
+
+        // Then
+        verifyNoInteractions(events);
+    }
+
     @ParameterizedTest
     @CsvSource({"-1, 10", "0, 0", "0, 51"})
     void invalidPaginationIsRejectedBeforeQuerying(int page, int size) {
