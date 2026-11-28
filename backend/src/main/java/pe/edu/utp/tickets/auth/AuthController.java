@@ -9,6 +9,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -41,13 +43,17 @@ public class AuthController {
     private final CurrentUser current;
     private final LoginAttemptService attempts;
     private final String dummyHash;
+    private final Counter loginSucceeded;
+    private final Counter loginFailed;
+    private final Counter loginBlocked;
 
     public AuthController(
             UserRepository users,
             PasswordEncoder passwords,
             JwtEncoder encoder,
             CurrentUser current,
-            LoginAttemptService attempts
+            LoginAttemptService attempts,
+            MeterRegistry metrics
     ) {
         this.users = users;
         this.passwords = passwords;
@@ -55,6 +61,17 @@ public class AuthController {
         this.current = current;
         this.attempts = attempts;
         this.dummyHash = passwords.encode("nonexistent-account");
+        // Exported as tickets_login_attempts_total{outcome=...}; never tagged with emails or addresses.
+        this.loginSucceeded = loginCounter(metrics, "success");
+        this.loginFailed = loginCounter(metrics, "failure");
+        this.loginBlocked = loginCounter(metrics, "blocked");
+    }
+
+    private static Counter loginCounter(MeterRegistry metrics, String outcome) {
+        return Counter.builder("tickets.login.attempts")
+                .description("Login attempts by outcome")
+                .tag("outcome", outcome)
+                .register(metrics);
     }
 
     public record LoginRequest(
@@ -95,6 +112,7 @@ public class AuthController {
         Duration wait = attempts.retryAfter(email, address);
         if (!wait.isZero()) {
             log.warn("Inicio de sesión bloqueado temporalmente origen={} espera_s={}", address, wait.toSeconds());
+            loginBlocked.increment();
             throw new TooManyAttemptsException(wait);
         }
 
@@ -103,9 +121,11 @@ public class AuthController {
 
         if (user == null || !valid) {
             attempts.recordFailure(email, address);
+            loginFailed.increment();
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas");
         }
         attempts.recordSuccess(email);
+        loginSucceeded.increment();
 
         Instant now = Instant.now();
         Instant expiresAt = now.plusSeconds(3600);
