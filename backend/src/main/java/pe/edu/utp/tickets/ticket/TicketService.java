@@ -54,7 +54,7 @@ public class TicketService {
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Empresa no disponible"));
 
         Ticket ticket = tickets.save(new Ticket(company, actor, request.title(), request.description(), request.severity()));
-        events.save(new TicketEvent(ticket, actor));
+        events.save(TicketEvent.created(ticket, actor));
 
         log.info("Ticket creado id={} empresa_id={} actor_id={}", ticket.getId(), companyId, actor.getId());
         return TicketDtos.View.of(ticket);
@@ -66,6 +66,10 @@ public class TicketService {
 
         if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
             throw notFound();
+        }
+
+        if (actor.getRole() == Role.CLIENTE && request.status() != ticket.getStatus()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede cambiar el estado");
         }
 
         Long companyId = request.companyId() != null ? request.companyId() : ticket.getCompany().getId();
@@ -85,7 +89,9 @@ public class TicketService {
                     .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Empresa no disponible"));
         }
 
+        var before = new Snapshot(ticket);
         ticket.update(company, request.title(), request.description(), request.severity(), request.status());
+        recordChanges(actor, ticket, before);
         log.info("Ticket actualizado id={} empresa_id={} actor_id={} status={}", ticket.getId(), company.getId(), actor.getId(), request.status());
 
         return TicketDtos.View.of(ticket);
@@ -145,6 +151,27 @@ public class TicketService {
             }
             return cb.and(filters.toArray(Predicate[]::new));
         };
+    }
+
+    private void recordChanges(AppUser actor, Ticket ticket, Snapshot before) {
+        if (before.status() != ticket.getStatus()) {
+            events.save(TicketEvent.statusChanged(ticket, actor, before.status(), ticket.getStatus()));
+        }
+
+        var fields = new ArrayList<String>();
+        if (!Objects.equals(before.companyId(), ticket.getCompany().getId())) fields.add("empresa");
+        if (!Objects.equals(before.title(), ticket.getTitle())) fields.add("asunto");
+        if (!Objects.equals(before.description(), ticket.getDescription())) fields.add("descripcion");
+        if (before.severity() != ticket.getSeverity()) fields.add("severidad");
+        if (!fields.isEmpty()) {
+            events.save(TicketEvent.edited(ticket, actor, fields));
+        }
+    }
+
+    private record Snapshot(Long companyId, String title, String description, Severity severity, TicketStatus status) {
+        Snapshot(Ticket t) {
+            this(t.getCompany().getId(), t.getTitle(), t.getDescription(), t.getSeverity(), t.getStatus());
+        }
     }
 
     private static ApiException notFound() {

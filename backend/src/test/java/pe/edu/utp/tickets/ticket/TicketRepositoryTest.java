@@ -137,7 +137,7 @@ class TicketRepositoryTest {
     void creationEventIsStoredForTicketAndActor() {
         // Given
         var ticket = tickets.save(new Ticket(acme, client, "Con evento", "Detalle", Severity.ALTA));
-        var saved = events.save(new TicketEvent(ticket, client));
+        var saved = events.save(TicketEvent.created(ticket, client));
         entityManager.flush();
         entityManager.clear();
 

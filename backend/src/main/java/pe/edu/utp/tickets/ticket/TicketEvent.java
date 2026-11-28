@@ -1,6 +1,7 @@
 package pe.edu.utp.tickets.ticket;
 
 import java.time.Instant;
+import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,6 +18,10 @@ import pe.edu.utp.tickets.auth.AppUser;
 @Table(name = "ticket_events")
 public class TicketEvent {
 
+    public static final String CREATED = "CREACION";
+    public static final String STATUS_CHANGED = "CAMBIO_ESTADO";
+    public static final String EDITED = "EDICION";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,17 +37,33 @@ public class TicketEvent {
     @Column(nullable = false, updatable = false, length = 50)
     private String action;
 
+    @Column(updatable = false, length = 500)
+    private String detail;
+
     @Column(name = "occurred_at", nullable = false, updatable = false)
     private Instant occurredAt;
 
     protected TicketEvent() {
     }
 
-    public TicketEvent(Ticket ticket, AppUser actor) {
+    private TicketEvent(Ticket ticket, AppUser actor, String action, String detail) {
         this.ticket = ticket;
         this.actor = actor;
-        this.action = "CREACION";
+        this.action = action;
+        this.detail = detail;
         this.occurredAt = Instant.now();
+    }
+
+    public static TicketEvent created(Ticket ticket, AppUser actor) {
+        return new TicketEvent(ticket, actor, CREATED, null);
+    }
+
+    public static TicketEvent statusChanged(Ticket ticket, AppUser actor, TicketStatus from, TicketStatus to) {
+        return new TicketEvent(ticket, actor, STATUS_CHANGED, from + " -> " + to);
+    }
+
+    public static TicketEvent edited(Ticket ticket, AppUser actor, List<String> fields) {
+        return new TicketEvent(ticket, actor, EDITED, String.join(", ", fields));
     }
 
     public Long getId() {
@@ -59,6 +80,10 @@ public class TicketEvent {
 
     public String getAction() {
         return action;
+    }
+
+    public String getDetail() {
+        return detail;
     }
 
     public Instant getOccurredAt() {

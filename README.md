@@ -6,11 +6,12 @@ Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gest
 
 - Login real con BCrypt y JWT de una hora.
 - Dos roles: INTERNO (administrador/consultor) y CLIENTE.
-- Creación, listado paginado, filtros y detalle de tickets.
+- Creación, listado paginado, filtros, detalle y edición de tickets.
+- Cambio de estado reservado al equipo INTERNO; el cliente puede corregir asunto, descripción y severidad de sus tickets.
 - Correlativo estable TC-AÑO-ID, calculado a partir del identificador y la fecha de creación.
 - Indicadores consultados en la API: total, abiertos, en proceso y resueltos.
 - Aislamiento de empresas en el backend; el cliente no elige otra empresa.
-- Registro del evento de creación dentro de la misma transacción.
+- Historial en `ticket_events` dentro de la misma transacción: creación (`CREACION`), cambio de estado (`CAMBIO_ESTADO`, con estado anterior y nuevo) y edición (`EDICION`, con los campos modificados).
 - Migraciones Flyway, Logback con rotación y Commons Lang para normalización.
 - Exportación Excel de tickets con Apache POI y resúmenes preparados con Guava.
 
@@ -53,7 +54,7 @@ Spring Boot carga automáticamente el archivo `.env` de la raíz al ejecutar des
 Con JDK 21 activo y PostgreSQL iniciado:
 
 ```powershell
-cd C:\PROY_SA\Integrador\sistema_tickets_app\backend
+cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -62,7 +63,7 @@ Si el contenedor está detenido, desde la raíz ejecuta antes `docker compose -p
 Si Maven utiliza otro JDK, configura Java 21 en esa terminal:
 
 ```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.10'  # ajusta a tu instalación de JDK 21
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 ```
 
@@ -124,7 +125,7 @@ En la bandeja pulsa **Exportar Excel**. El archivo `tickets.xlsx` contiene detal
 
 El endpoint autenticado es `GET /api/reports/tickets.xlsx`, con parámetros opcionales `status` y `severity`. Es un reporte operativo; la liquidación de horas sigue pendiente. No se necesitan cambios en las tablas.
 
-Consulta [la guía de las librerías para APF3](REPORTES_APF3.md) para las evidencias de sustentación. Reinicia el backend después de actualizar las dependencias.
+Reinicia el backend después de actualizar las dependencias.
 
 ## Monitoreo (Actuator, Prometheus y Grafana)
 
@@ -167,22 +168,19 @@ npm.cmd run format:check
 
 Para repetir la suite con PostgreSQL real, ejecuta `scripts/Test-Postgres.ps1` desde la raíz con el contenedor iniciado.
 
-La suite de API verifica autenticación, manipulación de JWT, separación de clientes, creación y validación. Las pruebas React verifican acceso, rechazo de credenciales y envío del formulario.
+La suite de API verifica autenticación, manipulación de JWT, separación de clientes, creación, edición, permisos de cambio de estado, historial y validación. Las pruebas React verifican acceso, rechazo de credenciales y envío del formulario.
 
 ## Seguridad y límites de este incremento
 
 El token se conserva solo en memoria del navegador; recargar exige iniciar sesión. Salir descarta el token local, pero no revoca JWT ya emitidos (expiran a la hora). Se usa Authorization Bearer, sin cookies de autenticación, por lo que CSRF está deshabilitado en esta API stateless. Las contraseñas y los tokens no se registran en logs. .env está excluido de Git. Los servicios se enlazan a loopback para uso local.
 
-Los estados adicionales están definidos para la próxima etapa; en este incremento los tickets se crean abiertos y no existe todavía una operación de cambio de estado. Los indicadores no simulan actividad. El histórico de creación no se expone como una bitácora completa ni se garantiza inmutabilidad frente a administradores de la base de datos.
+Los tickets se crean abiertos. Solo un usuario INTERNO puede cambiar el estado; si un CLIENTE lo intenta, la API responde `403`. Los indicadores no simulan actividad. El historial se registra en la base de datos, pero todavía no se muestra en la interfaz ni se garantiza inmutabilidad frente a administradores de la base de datos.
 
 El login limita los intentos fallidos: tras 5 fallos seguidos de una misma cuenta, o 20 desde una misma dirección IP, responde `429` con la cabecera `Retry-After` durante 15 minutos. Los límites se ajustan con `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_ADDRESS` y `LOGIN_LOCK_DURATION` (por ejemplo `15m`). Todas las respuestas incluyen `Content-Security-Policy`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y `X-Content-Type-Options`; `Strict-Transport-Security` se envía solo sobre HTTPS. El detalle está en el [reporte de hallazgos de seguridad](docs/seguridad/REPORTE_HALLAZGOS.md).
 
-Antes de una publicación real faltan HTTPS, gestión de cuentas y revisión de seguridad del despliegue. Este repositorio no se ha publicado en GitHub ni desplegado en la nube.
+Antes de una publicación real faltan HTTPS, gestión de cuentas y revisión de seguridad del despliegue. El código está en GitHub, pero la aplicación no se ha desplegado en la nube.
 
 ## Documentación
 
-- [Arquitectura y decisiones](docs/ARQUITECTURA.md)
-- [Contrato de API](docs/API.md)
-- [Alcance y backlog](docs/ALCANCE_APF3.md)
-- [Checklist y evidencias](docs/EVIDENCIAS_APF3.md)
-- [Resultados de verificación](docs/VERIFICACION.md)
+- [Plan de monitoreo](docs/monitoreo/PLAN_MONITOREO.md)
+- [Reporte de hallazgos de seguridad](docs/seguridad/REPORTE_HALLAZGOS.md)
