@@ -113,7 +113,9 @@ El token se conserva solo en memoria del navegador; recargar exige iniciar sesi�
 
 Los estados adicionales están definidos para la próxima etapa; en este incremento los tickets se crean abiertos y no existe todavía una operación de cambio de estado. Los indicadores no simulan actividad. El histórico de creación no se expone como una bitácora completa ni se garantiza inmutabilidad frente a administradores de la base de datos.
 
-Antes de una publicación real faltan HTTPS, limitación de intentos de login, gestión de cuentas y revisión de seguridad del despliegue. Este repositorio no se ha publicado en GitHub ni desplegado en la nube.
+El login limita los intentos fallidos: tras 5 fallos seguidos de una misma cuenta, o 20 desde una misma dirección IP, responde `429` con la cabecera `Retry-After` durante 15 minutos. Los límites se ajustan con `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_ADDRESS` y `LOGIN_LOCK_DURATION` (por ejemplo `15m`). Todas las respuestas incluyen `Content-Security-Policy`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y `X-Content-Type-Options`; `Strict-Transport-Security` se envía solo sobre HTTPS. El detalle está en el [reporte de hallazgos de seguridad](docs/seguridad/REPORTE_HALLAZGOS.md).
+
+Antes de una publicación real faltan HTTPS, gestión de cuentas y revisión de seguridad del despliegue. Este repositorio no se ha publicado en GitHub ni desplegado en la nube.
 
 ## Documentación
 

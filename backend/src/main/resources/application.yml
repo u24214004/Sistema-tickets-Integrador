@@ -25,3 +25,7 @@ app:
   demo:
     enabled: false
   cors-origin: ${CORS_ORIGIN:http://localhost:5173}
+  login:
+    max-failures-per-account: ${LOGIN_MAX_FAILURES_PER_ACCOUNT:5}
+    max-failures-per-address: ${LOGIN_MAX_FAILURES_PER_ADDRESS:20}
+    lock-duration: ${LOGIN_LOCK_DURATION:15m}
