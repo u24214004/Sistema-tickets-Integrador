@@ -6,9 +6,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -168,6 +170,36 @@ class TicketControllerTest {
                         .content("{\"title\":\"T\",\"description\":\"D\",\"severity\":\"ALTA\",\"status\":\"RESUELTO\"}")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Solicitud inválida"));
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    void unsupportedMethodReturns405InsteadOfServerError() throws Exception {
+        // When / Then
+        mvc.perform(delete("/api/tickets/7").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().exists("Allow"))
+                .andExpect(jsonPath("$.message").value("Método no permitido"));
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    void unknownRouteReturns404InsteadOfServerError() throws Exception {
+        // When / Then
+        mvc.perform(get("/api/tickets/7/adjuntos").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Recurso no encontrado"));
+    }
+
+    @Test
+    void unsupportedMediaTypeReturns415InsteadOfServerError() throws Exception {
+        // When / Then
+        mvc.perform(post("/api/tickets")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("x")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
+                .andExpect(status().isUnsupportedMediaType())
                 .andExpect(jsonPath("$.message").value("Solicitud inválida"));
         verifyNoInteractions(tickets);
     }
