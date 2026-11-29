@@ -14,6 +14,7 @@ export default function ConfirmDialog({
   pending = false,
   error,
   canConfirm = true,
+  danger = false,
   onConfirm,
   onCancel,
   children,
@@ -25,6 +26,8 @@ export default function ConfirmDialog({
   pending?: boolean;
   error?: string;
   canConfirm?: boolean;
+  /** Red confirm button, for actions that cannot be undone and discard work (cancel). */
+  danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
@@ -54,7 +57,7 @@ export default function ConfirmDialog({
             {cancelLabel}
           </button>
           <button
-            className="primary"
+            className={danger ? "primary danger" : "primary"}
             disabled={pending || !canConfirm}
             onClick={onConfirm}
           >

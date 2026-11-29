@@ -41,8 +41,9 @@ export default function TicketDetail({
   const awaitingConfirmation = !internal && ticket.status === "RESUELTO";
   const [agents, setAgents] = useState<Agent[]>([]);
   const [assigning, setAssigning] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
-  const [dialog, setDialog] = useState<"close" | "reopen" | null>(null);
+  const [dialog, setDialog] = useState<"cancel" | "close" | "reopen" | null>(
+    null,
+  );
   const [reason, setReason] = useState("");
   const [dialogPending, setDialogPending] = useState(false);
   const [dialogError, setDialogError] = useState("");
@@ -92,28 +93,7 @@ export default function TicketDetail({
       setAssigning(false);
     }
   };
-  const cancel = async () => {
-    if (!window.confirm("¿Cancelar este ticket? No se podrá volver a abrir"))
-      return;
-    setError("");
-    setCancelling(true);
-    try {
-      const updated = await request<Ticket>(
-        `/tickets/${ticket.id}/cancel`,
-        session.token,
-        { method: "POST" },
-      );
-      if (onChanged) onChanged(updated, `Ticket ${updated.code} cancelado.`);
-      else onAssigned(updated);
-    } catch (failure) {
-      const problem = failure as ApiError;
-      if (problem.status === 401) onExpired();
-      else setError(problem.message);
-    } finally {
-      setCancelling(false);
-    }
-  };
-  const openDialog = (kind: "close" | "reopen") => {
+  const openDialog = (kind: "cancel" | "close" | "reopen") => {
     setReason("");
     setDialogError("");
     setDialog(kind);
@@ -126,15 +106,16 @@ export default function TicketDetail({
       const updated = await request<Ticket>(
         `/tickets/${ticket.id}/${dialog}`,
         session.token,
-        dialog === "close"
-          ? { method: "POST" }
-          : { method: "POST", body: JSON.stringify({ reason: reason.trim() }) },
+        dialog === "reopen"
+          ? { method: "POST", body: JSON.stringify({ reason: reason.trim() }) }
+          : { method: "POST" },
       );
       setDialog(null);
-      const notice =
-        dialog === "close"
-          ? `Ticket ${updated.code} cerrado. ¡Gracias por confirmar!`
-          : `Ticket ${updated.code} reabierto. El equipo revisará tu comentario.`;
+      const notice = {
+        cancel: `Ticket ${updated.code} cancelado.`,
+        close: `Ticket ${updated.code} cerrado. ¡Gracias por confirmar!`,
+        reopen: `Ticket ${updated.code} reabierto. El equipo revisará tu comentario.`,
+      }[dialog];
       if (onChanged) onChanged(updated, notice);
       else onAssigned(updated);
     } catch (failure) {
@@ -301,10 +282,9 @@ export default function TicketDetail({
           {internal && !final ? (
             <button
               className="secondary danger-text"
-              disabled={cancelling}
-              onClick={cancel}
+              onClick={() => openDialog("cancel")}
             >
-              {cancelling ? "Cancelando…" : "Cancelar ticket"}
+              Cancelar ticket
             </button>
           ) : null}
           {!final ? (
@@ -322,6 +302,18 @@ export default function TicketDetail({
           ) : null}
         </div>
       </div>
+      {dialog === "cancel" ? (
+        <ConfirmDialog
+          title="Cancelar ticket"
+          message="¿Cancelar este ticket? No se podrá volver a abrir"
+          confirmLabel="Sí, cancelar ticket"
+          danger
+          pending={dialogPending}
+          error={dialogError}
+          onConfirm={submitDialog}
+          onCancel={() => setDialog(null)}
+        />
+      ) : null}
       {dialog === "close" ? (
         <ConfirmDialog
           title="Cerrar ticket"

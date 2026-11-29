@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TicketDetail from "../components/TicketDetail";
@@ -79,16 +79,24 @@ describe("Cancelación de tickets", () => {
 
   it("rechazar la confirmación no cambia el estado", async () => {
     const fetchMock = mockApi();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const nativeConfirm = vi.spyOn(window, "confirm");
     const onCancelled = renderDetail(ticket);
 
     await userEvent.click(
       screen.getByRole("button", { name: "Cancelar ticket" }),
     );
 
-    expect(confirm).toHaveBeenCalledWith(
+    const dialog = screen.getByRole("alertdialog", { name: "Cancelar ticket" });
+    expect(dialog).toHaveTextContent(
       "¿Cancelar este ticket? No se podrá volver a abrir",
     );
+    expect(nativeConfirm).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Volver" }),
+    );
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(cancelCalls(fetchMock)).toHaveLength(0);
     expect(onCancelled).not.toHaveBeenCalled();
     expect(screen.getByText("En proceso")).toBeVisible();
@@ -96,12 +104,17 @@ describe("Cancelación de tickets", () => {
 
   it("confirmarla cancela el ticket", async () => {
     const fetchMock = mockApi();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const onCancelled = renderDetail(ticket);
 
     await userEvent.click(
       screen.getByRole("button", { name: "Cancelar ticket" }),
     );
+    const confirm = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Sí, cancelar ticket" },
+    );
+    expect(confirm).toHaveClass("danger");
+    await userEvent.click(confirm);
 
     expect(cancelCalls(fetchMock)).toHaveLength(1);
     expect(cancelCalls(fetchMock)[0][1]).toMatchObject({ method: "POST" });
