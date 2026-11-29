@@ -142,6 +142,11 @@ export default function TicketsPage({
     );
     setRefresh((value) => value + 1);
   }, []);
+  const changed = useCallback((ticket: Ticket, message: string) => {
+    setDetail(ticket);
+    setNotice(message);
+    setRefresh((value) => value + 1);
+  }, []);
   return (
     <main className="dashboard">
       <div className="page-heading">
@@ -291,6 +296,7 @@ export default function TicketsPage({
           ticket={detail}
           session={session}
           onAssigned={assigned}
+          onChanged={changed}
           onExpired={onExpired}
           onClose={() => navigate("/tickets")}
           onEdit={(ticket) => setEditing(ticket)}

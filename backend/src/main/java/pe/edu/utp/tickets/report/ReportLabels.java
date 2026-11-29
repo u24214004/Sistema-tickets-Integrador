@@ -14,6 +14,8 @@ public final class ReportLabels {
             case EN_PROCESO -> "En proceso";
             case EN_ESPERA -> "En espera";
             case RESUELTO -> "Resuelto";
+            case CANCELADO -> "Cancelado";
+            case CERRADO -> "Cerrado";
         };
     }
 

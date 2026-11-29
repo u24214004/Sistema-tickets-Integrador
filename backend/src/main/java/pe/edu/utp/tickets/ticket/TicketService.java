@@ -89,6 +89,16 @@ public class TicketService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede cambiar el estado");
         }
 
+        if (ticket.getStatus().isFinal()) {
+            throw finalConflict(ticket);
+        }
+        if (request.status() == TicketStatus.CANCELADO) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Para cancelar un ticket usa la opción Cancelar ticket");
+        }
+        if (request.status() == TicketStatus.CERRADO) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El ticket lo cierra el cliente al confirmar la solución");
+        }
+
         Long companyId = request.companyId() != null ? request.companyId() : ticket.getCompany().getId();
         if (actor.getRole() == Role.CLIENTE) {
             if (!Objects.equals(companyId, actor.getCompany().getId())) {
@@ -120,6 +130,9 @@ public class TicketService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede asignar tickets");
         }
         Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
+        if (ticket.getStatus().isFinal()) {
+            throw finalConflict(ticket);
+        }
 
         AppUser assignee = null;
         if (request.assigneeId() != null) {
@@ -138,6 +151,70 @@ public class TicketService {
             log.info("Ticket asignado id={} responsable_id={} actor_id={}", ticket.getId(), newId, actor.getId());
         }
         return TicketDtos.View.of(ticket);
+    }
+
+    /**
+     * Moves a ticket to CANCELADO, a final status. Only the internal team may do it; the ticket,
+     * its comments, hours and history are kept, and who cancelled it and when is recorded.
+     */
+    @Transactional
+    public TicketDtos.View cancel(AppUser actor, long id) {
+        if (actor.getRole() != Role.INTERNO) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede cancelar tickets");
+        }
+        Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
+        if (ticket.getStatus().isFinal()) {
+            throw finalConflict(ticket);
+        }
+
+        TicketStatus previous = ticket.getStatus();
+        ticket.cancel(actor);
+        events.save(TicketEvent.statusChanged(ticket, actor, previous, ticket.getStatus()));
+        activity.publishEvent(TicketActivity.statusChanged(ticket.getId(), actor.getId(), previous));
+        log.info("Ticket cancelado id={} estado_anterior={} actor_id={}", ticket.getId(), previous, actor.getId());
+        return TicketDtos.View.of(ticket);
+    }
+
+    /** The client confirms the solution of a RESUELTO ticket of their company; CERRADO is final. */
+    @Transactional
+    public TicketDtos.View close(AppUser actor, long id) {
+        Ticket ticket = resolvedTicketOfClient(actor, id, "Solo el cliente puede confirmar la solución");
+        ticket.close(actor);
+        events.save(TicketEvent.statusChanged(ticket, actor, TicketStatus.RESUELTO, ticket.getStatus()));
+        activity.publishEvent(TicketActivity.statusChanged(ticket.getId(), actor.getId(), TicketStatus.RESUELTO));
+        log.info("Ticket cerrado por el cliente id={} actor_id={}", ticket.getId(), actor.getId());
+        return TicketDtos.View.of(ticket);
+    }
+
+    /**
+     * The client reports that the solution did not work: the ticket goes back to EN_PROCESO and
+     * the reason is kept as a public comment so the team reads it in the conversation.
+     */
+    @Transactional
+    public TicketDtos.View reopen(AppUser actor, long id, TicketDtos.ReopenRequest request) {
+        Ticket ticket = resolvedTicketOfClient(actor, id, "Solo el cliente puede indicar que el problema sigue");
+        ticket.reopen();
+        events.save(TicketEvent.statusChanged(ticket, actor, TicketStatus.RESUELTO, ticket.getStatus()));
+        var comment = comments.save(new TicketComment(ticket, actor, request.reason(), false));
+        events.save(TicketEvent.commented(ticket, actor));
+        activity.publishEvent(TicketActivity.statusChanged(ticket.getId(), actor.getId(), TicketStatus.RESUELTO));
+        activity.publishEvent(TicketActivity.commented(ticket.getId(), actor.getId(), comment.getId()));
+        log.info("Ticket reabierto por el cliente id={} actor_id={}", ticket.getId(), actor.getId());
+        return TicketDtos.View.of(ticket);
+    }
+
+    private Ticket resolvedTicketOfClient(AppUser actor, long id, String forbidden) {
+        if (actor.getRole() != Role.CLIENTE) {
+            throw new ApiException(HttpStatus.FORBIDDEN, forbidden);
+        }
+        Ticket ticket = visibleTicket(actor, id);
+        if (ticket.getStatus().isFinal()) {
+            throw finalConflict(ticket);
+        }
+        if (ticket.getStatus() != TicketStatus.RESUELTO) {
+            throw new ApiException(HttpStatus.CONFLICT, "El ticket aún no está resuelto");
+        }
+        return ticket;
     }
 
     public TicketDtos.View detail(AppUser actor, long id) {
@@ -231,6 +308,7 @@ public class TicketService {
                 tickets.count(scope(actor, TicketStatus.ABIERTO, null)),
                 tickets.count(scope(actor, TicketStatus.EN_PROCESO, null)),
                 tickets.count(scope(actor, TicketStatus.RESUELTO, null))
+                        + tickets.count(scope(actor, TicketStatus.CERRADO, null))
         );
     }
 
@@ -281,6 +359,11 @@ public class TicketService {
         Snapshot(Ticket t) {
             this(t.getCompany().getId(), t.getTitle(), t.getDescription(), t.getSeverity(), t.getStatus());
         }
+    }
+
+    private static ApiException finalConflict(Ticket ticket) {
+        String state = ticket.getStatus() == TicketStatus.CERRADO ? "cerrado" : "cancelado";
+        return new ApiException(HttpStatus.CONFLICT, "El ticket está " + state + " y ya no se puede modificar");
     }
 
     private static ApiException notFound() {

@@ -67,7 +67,7 @@ public class CompanyController {
         Map<Long, Long> users = countBy("select u.company.id, count(u) from AppUser u"
                 + " where u.company is not null group by u.company.id", false);
         Map<Long, Long> active = countBy("select t.company.id, count(t) from Ticket t"
-                + " where t.status <> :resolved group by t.company.id", true);
+                + " where t.status not in :closed group by t.company.id", true);
         return companies.findAll(Sort.by("name"))
                 .stream()
                 .map(c -> view(c, users, active))
@@ -106,15 +106,15 @@ public class CompanyController {
         log.info("Empresa actualizada id={} actor_id={}", id, actor.getId());
         var users = countBy("select u.company.id, count(u) from AppUser u where u.company is not null"
                 + " group by u.company.id", false);
-        var active = countBy("select t.company.id, count(t) from Ticket t where t.status <> :resolved"
+        var active = countBy("select t.company.id, count(t) from Ticket t where t.status not in :closed"
                 + " group by t.company.id", true);
         return view(company, users, active);
     }
 
-    private Map<Long, Long> countBy(String jpql, boolean resolvedParam) {
+    private Map<Long, Long> countBy(String jpql, boolean closedParam) {
         var query = em.createQuery(jpql, Object[].class);
-        if (resolvedParam) {
-            query.setParameter("resolved", TicketStatus.RESUELTO);
+        if (closedParam) {
+            query.setParameter("closed", TicketStatus.CLOSED);
         }
         var counts = new HashMap<Long, Long>();
         query.getResultList().forEach(row -> counts.put((Long) row[0], (Long) row[1]));

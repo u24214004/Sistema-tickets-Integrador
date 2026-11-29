@@ -98,29 +98,32 @@ public class DashboardService {
         return days.entrySet().stream().map(e -> new DashboardView.DayCount(e.getKey(), e.getValue())).toList();
     }
 
-    /** Hours from creation to the latest move to RESUELTO, for tickets that are resolved now. */
+    /**
+     * Hours from creation to the latest move to RESUELTO, for tickets that are solved now
+     * (still RESUELTO or already confirmed and CERRADO by the client).
+     */
     private List<Double> resolutionHours(AppUser actor) {
         var jpql = "select e.ticket.createdAt, max(e.occurredAt) from TicketEvent e join e.ticket t"
-                + " where e.action = :action and e.detail like :resolved and t.status = :status";
+                + " where e.action = :action and e.detail like :resolved and t.status in :status";
         var query = scoped(actor, jpql, " group by e.ticket.id, e.ticket.createdAt", Object[].class);
         query.setParameter("action", TicketEvent.STATUS_CHANGED);
         query.setParameter("resolved", "%-> " + TicketStatus.RESUELTO.name());
-        query.setParameter("status", TicketStatus.RESUELTO);
+        query.setParameter("status", TicketStatus.SOLVED);
         return query.getResultList().stream()
                 .map(row -> Duration.between((Instant) row[0], (Instant) row[1]).toMinutes() / 60.0)
                 .toList();
     }
 
     private long assignedToMe(AppUser actor) {
-        return em.createQuery("select count(t) from Ticket t where t.assignee.id = :me and t.status <> :resolved", Long.class)
+        return em.createQuery("select count(t) from Ticket t where t.assignee.id = :me and t.status not in :closed", Long.class)
                 .setParameter("me", actor.getId())
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getSingleResult();
     }
 
     private long unassignedOpen() {
-        return em.createQuery("select count(t) from Ticket t where t.assignee is null and t.status <> :resolved", Long.class)
-                .setParameter("resolved", TicketStatus.RESUELTO)
+        return em.createQuery("select count(t) from Ticket t where t.assignee is null and t.status not in :closed", Long.class)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getSingleResult();
     }
 
@@ -128,8 +131,8 @@ public class DashboardService {
     private List<DashboardView.NamedCount> workload() {
         var open = new HashMap<Long, Long>();
         em.createQuery("select t.assignee.id, count(t) from Ticket t"
-                        + " where t.assignee is not null and t.status <> :resolved group by t.assignee.id", Object[].class)
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                        + " where t.assignee is not null and t.status not in :closed group by t.assignee.id", Object[].class)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getResultList()
                 .forEach(row -> open.put((Long) row[0], (Long) row[1]));
 
@@ -148,9 +151,9 @@ public class DashboardService {
 
     private List<DashboardView.NamedCount> openByCompany() {
         return em.createQuery("select t.company.id, t.company.name, count(t) from Ticket t"
-                        + " where t.status <> :resolved group by t.company.id, t.company.name"
+                        + " where t.status not in :closed group by t.company.id, t.company.name"
                         + " order by count(t) desc, t.company.name", Object[].class)
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getResultList()
                 .stream()
                 .map(row -> new DashboardView.NamedCount((Long) row[0], (String) row[1], (Long) row[2]))

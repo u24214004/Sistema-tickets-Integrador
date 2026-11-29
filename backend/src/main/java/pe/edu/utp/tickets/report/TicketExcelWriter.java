@@ -58,14 +58,18 @@ public class TicketExcelWriter {
             writeDetail(workbook, tickets, header, date);
 
             Sheet summary = workbook.createSheet("Resumen");
-            summaryTable(summary, 0, "Estado", TicketStatus.values(), byStatus, ReportLabels::status, header);
-            summaryTable(summary, 7, "Severidad", Severity.values(), bySeverity, ReportLabels::severity, header);
+            // Each block starts one blank row after the previous one, so adding a status or a
+            // severity never makes a table overwrite the next.
+            int next = summaryTable(summary, 0, "Estado", TicketStatus.values(), byStatus, ReportLabels::status, header);
+            next = summaryTable(summary, next + 2, "Severidad", Severity.values(), bySeverity, ReportLabels::severity,
+                    header);
 
-            metadata(summary, 14, "Generado (America/Lima)",
+            int meta = next + 2;
+            metadata(summary, meta++, "Generado (America/Lima)",
                     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(LIMA).format(Instant.now()));
-            metadata(summary, 15, "Filtro de estado", status == null ? "Todos" : ReportLabels.status(status));
-            metadata(summary, 16, "Filtro de severidad", severity == null ? "Todas" : ReportLabels.severity(severity));
-            metadata(summary, 17, "Alcance", scope);
+            metadata(summary, meta++, "Filtro de estado", status == null ? "Todos" : ReportLabels.status(status));
+            metadata(summary, meta++, "Filtro de severidad", severity == null ? "Todas" : ReportLabels.severity(severity));
+            metadata(summary, meta, "Alcance", scope);
 
             summary.setColumnWidth(0, 32 * 256);
             summary.setColumnWidth(1, 48 * 256);
@@ -116,7 +120,8 @@ public class TicketExcelWriter {
         sheet.setRepeatingRows(new CellRangeAddress(0, 0, -1, -1));
     }
 
-    private <E extends Enum<E>> void summaryTable(
+    /** @return index of the table's TOTAL row */
+    private <E extends Enum<E>> int summaryTable(
             Sheet sheet,
             int start,
             String title,
@@ -145,6 +150,7 @@ public class TicketExcelWriter {
         Row total = sheet.createRow(index);
         total.createCell(0).setCellValue("TOTAL");
         total.createCell(1).setCellFormula("SUM(B" + (start + 2) + ":B" + index + ")");
+        return index;
     }
 
     private void metadata(Sheet sheet, int index, String label, String value) {

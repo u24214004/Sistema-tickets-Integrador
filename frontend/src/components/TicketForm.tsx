@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, request } from "../api";
 import {
   severityLabels,
+  editableStatuses,
   statusLabels,
   type Company,
   type Session,
@@ -211,9 +212,9 @@ export default function TicketForm({
               disabled={pending}
               onChange={(e) => setStatus(e.target.value as TicketStatus)}
             >
-              {Object.entries(statusLabels).map(([value, label]) => (
+              {editableStatuses.map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {statusLabels[value]}
                 </option>
               ))}
             </select>

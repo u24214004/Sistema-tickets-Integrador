@@ -56,6 +56,20 @@ public class Ticket {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cancelled_by")
+    private AppUser cancelledBy;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "closed_by")
+    private AppUser closedBy;
+
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
     @Formula("(select coalesce(sum(te.minutes), 0) from time_entries te where te.ticket_id = id)")
     private int loggedMinutes;
 
@@ -117,11 +131,58 @@ public class Ticket {
         return createdAt;
     }
 
+    public AppUser getCancelledBy() {
+        return cancelledBy;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
+    }
+
+    /** Moves the ticket to the final CANCELADO status; comments, hours and history stay untouched. */
+    public void cancel(AppUser actor) {
+        if (status.isFinal()) {
+            throw new IllegalStateException("El ticket ya está en un estado final");
+        }
+        this.status = TicketStatus.CANCELADO;
+        this.cancelledBy = actor;
+        this.cancelledAt = Instant.now();
+    }
+
+    public AppUser getClosedBy() {
+        return closedBy;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
+    }
+
+    /** The client confirmed the solution: RESUELTO moves to the final CERRADO status. */
+    public void close(AppUser actor) {
+        if (status != TicketStatus.RESUELTO) {
+            throw new IllegalStateException("Solo se cierra un ticket resuelto");
+        }
+        this.status = TicketStatus.CERRADO;
+        this.closedBy = actor;
+        this.closedAt = Instant.now();
+    }
+
+    /** The client reports the solution did not work: RESUELTO goes back to EN_PROCESO. */
+    public void reopen() {
+        if (status != TicketStatus.RESUELTO) {
+            throw new IllegalStateException("Solo se reabre un ticket resuelto");
+        }
+        this.status = TicketStatus.EN_PROCESO;
+    }
+
     public int getLoggedMinutes() {
         return loggedMinutes;
     }
 
     public void update(Company company, String title, String description, Severity severity, TicketStatus status) {
+        if (this.status.isFinal() || status.isFinal()) {
+            throw new IllegalStateException("Cancelar y cerrar solo se registran con cancel() y close()");
+        }
         this.company = company;
         this.title = StringUtils.normalizeSpace(title);
         this.description = StringUtils.strip(description);
