@@ -48,6 +48,28 @@ export interface Agent {
   name: string;
 }
 export type AssigneeFilter = "" | "me" | "none";
+export type Role = "INTERNO" | "CLIENTE";
+export interface CompanyAdmin {
+  id: number;
+  name: string;
+  ruc: string;
+  users: number;
+  activeTickets: number;
+}
+export interface UserAdmin {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  companyId: number | null;
+  companyName: string | null;
+  active: boolean;
+  activeAssigned: number;
+}
+export const roleLabels: Record<Role, string> = {
+  INTERNO: "Equipo interno",
+  CLIENTE: "Cliente",
+};
 export interface DashboardCount {
   key: string;
   count: number;

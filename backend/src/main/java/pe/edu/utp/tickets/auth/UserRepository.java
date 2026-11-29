@@ -9,5 +9,10 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByEmail(String email);
 
-    List<AppUser> findByRoleOrderByName(Role role);
+    /** Active users with that role: deactivated accounts are never offered or notified. */
+    List<AppUser> findByRoleAndActiveTrueOrderByName(Role role);
+
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
 }

@@ -1,9 +1,17 @@
 import { useEffect } from "react";
 import { useRoute } from "../router";
 import type { Session } from "../types";
+import CompaniesPage from "./CompaniesPage";
 import HomePage from "./HomePage";
+import ProfilePage from "./ProfilePage";
 import TicketsPage from "./TicketsPage";
-import { Sidebar, Topbar, pageTitles } from "./WorkspaceChrome";
+import UsersPage from "./UsersPage";
+import {
+  Sidebar,
+  Topbar,
+  internalOnlyPages,
+  pageTitles,
+} from "./WorkspaceChrome";
 
 export default function Workspace({
   session,
@@ -15,20 +23,39 @@ export default function Workspace({
   onExpired: () => void;
 }) {
   const route = useRoute();
+  const allowed =
+    session.user.role === "INTERNO" || !internalOnlyPages.includes(route.page);
   useEffect(() => {
     document.title = `${pageTitles[route.page]} · TechConsulting`;
     // A new section starts at the top instead of keeping the previous page's scroll.
     window.scrollTo?.(0, 0);
   }, [route.page]);
+  const props = { session, onExpired };
   return (
     <div className="app-layout">
-      <Sidebar active={route.page} />
+      <Sidebar active={route.page} user={session.user} />
       <div className="workspace">
         <Topbar user={session.user} page={route.page} onLogout={onLogout} />
-        {route.page === "tickets" ? (
-          <TicketsPage session={session} route={route} onExpired={onExpired} />
+        {!allowed ? (
+          <main className="dashboard">
+            <div className="table-message" role="alert">
+              <h3>No tienes acceso a esta sección</h3>
+              <p>
+                Es exclusiva del equipo de TechConsulting.{" "}
+                <a href="#/inicio">Volver al inicio</a>
+              </p>
+            </div>
+          </main>
+        ) : route.page === "tickets" ? (
+          <TicketsPage {...props} route={route} />
+        ) : route.page === "empresas" ? (
+          <CompaniesPage {...props} />
+        ) : route.page === "usuarios" ? (
+          <UsersPage {...props} />
+        ) : route.page === "perfil" ? (
+          <ProfilePage {...props} />
         ) : (
-          <HomePage session={session} onExpired={onExpired} />
+          <HomePage {...props} />
         )}
       </div>
     </div>

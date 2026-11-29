@@ -124,6 +124,10 @@ public class AuthController {
             loginFailed.increment();
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas");
         }
+        if (!user.isActive()) {
+            // Only revealed after the right password, so it does not help guessing accounts.
+            throw new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta está desactivada. Contacta al equipo de TechConsulting");
+        }
         attempts.recordSuccess(email);
         loginSucceeded.increment();
 

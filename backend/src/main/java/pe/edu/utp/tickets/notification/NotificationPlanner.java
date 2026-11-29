@@ -106,7 +106,7 @@ public class NotificationPlanner {
                         "[" + code + "] Recibimos tu solicitud",
                         "Recibimos tu solicitud",
                         "Registramos tu ticket y el equipo de soporte lo revisará pronto.");
-                for (AppUser internal : users.findByRoleOrderByName(Role.INTERNO)) {
+                for (AppUser internal : users.findByRoleAndActiveTrueOrderByName(Role.INTERNO)) {
                     add(recipients, activity, internal, false,
                             "[" + code + "] Nuevo ticket de " + ticket.getCompany().getName(),
                             "Nuevo ticket en la bandeja",
@@ -132,14 +132,14 @@ public class NotificationPlanner {
                 String author = comment.getAuthor().getName();
                 String text = author + " escribió: «" + StringUtils.abbreviate(comment.getBody(), 300) + "»";
                 if (comment.isInternal()) {
-                    for (AppUser internal : assignee != null ? List.of(assignee) : users.findByRoleOrderByName(Role.INTERNO)) {
+                    for (AppUser internal : assignee != null ? List.of(assignee) : users.findByRoleAndActiveTrueOrderByName(Role.INTERNO)) {
                         add(recipients, activity, internal, false,
                                 "[" + code + "] Nota interna de " + author, "Nueva nota interna", text);
                     }
                 } else {
                     add(recipients, activity, requester, false,
                             "[" + code + "] Nuevo comentario de " + author, "Hay un nuevo comentario en tu ticket", text);
-                    var team = assignee != null ? List.of(assignee) : users.findByRoleOrderByName(Role.INTERNO);
+                    var team = assignee != null ? List.of(assignee) : users.findByRoleAndActiveTrueOrderByName(Role.INTERNO);
                     for (AppUser internal : team) {
                         add(recipients, activity, internal, false,
                                 "[" + code + "] Nuevo comentario de " + author, "Nuevo comentario en un ticket", text);
@@ -164,7 +164,7 @@ public class NotificationPlanner {
 
     private static void add(Map<Long, Message> recipients, TicketActivity activity, AppUser user,
                             boolean includeAuthor, String subject, String headline, String text) {
-        if (user == null || recipients.containsKey(user.getId())) {
+        if (user == null || !user.isActive() || recipients.containsKey(user.getId())) {
             return;
         }
         if (!includeAuthor && Objects.equals(user.getId(), activity.actorId())) {

@@ -28,6 +28,7 @@ export async function request<T>(
       0,
     );
   }
+  if (response.status === 204) return undefined as T;
   let body;
   try {
     body = await response.json();

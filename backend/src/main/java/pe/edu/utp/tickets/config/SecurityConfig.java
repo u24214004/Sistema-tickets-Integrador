@@ -100,7 +100,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // Compiled frontend bundled in the JAR; the API calls it makes still require a token.
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.ico").permitAll()
-                        .requestMatchers("/api/companies", "/api/users/**").hasRole("INTERNO")
+                        .requestMatchers("/api/companies", "/api/companies/**", "/api/users", "/api/users/**").hasRole("INTERNO")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth -> oauth

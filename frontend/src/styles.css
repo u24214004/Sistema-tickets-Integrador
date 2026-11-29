@@ -531,7 +531,8 @@ textarea {
   color: #899482;
   margin: 0 0 6px;
 }
-.filters select {
+.filters select,
+.filters input {
   font-size: 11px;
   padding: 9px 12px;
 }
@@ -1298,6 +1299,118 @@ a.kpi:hover {
   }
   .chart-card.wide {
     grid-column: auto;
+  }
+}
+/* ---- Administration and profile ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.nav-group + .nav-group .nav-caption {
+  margin-top: 26px;
+}
+.user-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.user-link:hover {
+  background: #f1f4ef;
+}
+.user-link > span:last-child {
+  display: block;
+}
+td.numeric,
+th.numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  letter-spacing: 0.3px;
+}
+.row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.row-actions .link-button + .link-button {
+  margin-left: 14px;
+}
+.cell-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+.you-tag {
+  margin-left: 6px;
+  font-size: 10px;
+  color: var(--green);
+  background: #e7efe4;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+tr.inactive td {
+  color: var(--ink-muted);
+}
+.badge.state-active {
+  background: #e6f3ea;
+  color: #1d6b45;
+}
+.badge.state-inactive {
+  background: #eeeeec;
+  color: #6b6f6a;
+}
+.input-with-action {
+  display: flex;
+  gap: 8px;
+}
+.input-with-action input {
+  flex: 1;
+}
+.primary.danger {
+  background: #b23a3a;
+  border-color: #b23a3a;
+}
+.primary.danger:hover:not(:disabled) {
+  background: #962f2f;
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 16px;
+  align-items: start;
+}
+.profile-data {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.profile-data dt {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.profile-data dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .user-link > span:last-child {
+    display: none;
   }
 }
 @media (min-width: 1600px) {

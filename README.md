@@ -5,9 +5,10 @@ Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gest
 ## Funciones disponibles
 
 - Login real con BCrypt y JWT de una hora.
-- Navegación con menú lateral (Inicio y Tickets) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
+- Navegación con menú lateral (Inicio, Tickets, Empresas, Usuarios y Mi perfil) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
 - Panel de inicio con indicadores, gráficos y actividad reciente, limitado a lo que cada rol puede ver.
 - Conversación en cada ticket entre cliente y equipo, con notas internas que el cliente nunca ve.
+- Administración de empresas y usuarios para el equipo interno, y página Mi perfil para cambiar la contraseña.
 - Dos roles: INTERNO (administrador/consultor) y CLIENTE.
 - Creación, listado paginado, filtros, detalle y edición de tickets.
 - Cambio de estado reservado al equipo INTERNO; el cliente puede corregir asunto, descripción y severidad de sus tickets.
@@ -138,6 +139,28 @@ Después de iniciar sesión se abre **Inicio** (`#/inicio`). Todo sale de `GET /
 Los indicadores y las barras son enlaces: llevan a la bandeja ya filtrada (por ejemplo, "Sin asignar" abre `#/tickets?assignee=none`). Cada gráfico tiene **Ver tabla**, y sus valores también aparecen al pasar el mouse o con el teclado. El tiempo promedio de resolución mide, para los tickets resueltos, desde la creación hasta el último cambio a `RESUELTO` registrado en el historial.
 
 Los gráficos no usan librerías: son componentes propios (`charts.tsx`) con un solo tono de verde, validado por contraste y saturación sobre fondo blanco. El enlace de los correos abre directamente el ticket (`APP_BASE_URL/#/tickets/{id}`).
+
+## Empresas, usuarios y perfil
+
+Las secciones **Empresas** (`#/empresas`) y **Usuarios** (`#/usuarios`) aparecen solo para el equipo INTERNO. Un cliente no las ve en el menú, y si escribe la dirección ve un aviso de acceso restringido. La API responde `403` en cualquier caso.
+
+| Endpoint | Descripción |
+| --- | --- |
+| `GET /api/companies` | Empresas con RUC, número de usuarios y tickets activos |
+| `POST /api/companies`, `PUT /api/companies/{id}` | Alta y edición; RUC de 11 dígitos que empieza con 10 o 20, único (`409` si se repite) |
+| `GET /api/users` | Todas las cuentas, con su estado y los tickets activos que tienen a cargo |
+| `POST /api/users`, `PUT /api/users/{id}` | Alta y edición; correo único, y un cliente necesita empresa |
+| `PUT /api/users/{id}/status` | Activar o desactivar (`{"active": false}`) |
+| `PUT /api/users/{id}/password` | El equipo define una nueva contraseña |
+| `PUT /api/profile/password` | Cualquier usuario cambia su propia contraseña con la actual |
+
+Reglas que evitan errores de administración:
+
+- Nadie puede desactivarse a sí mismo ni cambiar su propio rol, así el equipo no se queda sin acceso.
+- Un consultor con tickets activos a su cargo no puede desactivarse ni pasar a cliente hasta que se reasignen (`409`, con el número de tickets).
+- Una cuenta desactivada (migración `V6__user_active.sql`) no puede iniciar sesión, deja de aparecer como responsable y no recibe correos. Su historial se conserva.
+- **La sesión abierta se corta de inmediato:** si una cuenta se desactiva o cambia de rol, su token deja de valer en la siguiente petición, aunque no haya vencido. El backend compara el rol del token con el de la base de datos.
+- Las contraseñas deben tener entre 8 y 72 caracteres, con al menos una letra y un número. El formulario propone una contraseña aleatoria, generada con el generador criptográfico del navegador, que el equipo comparte con la persona por un canal seguro. Luego ella puede cambiarla en **Mi perfil** (`#/perfil`).
 
 ## Conversación y notas internas
 

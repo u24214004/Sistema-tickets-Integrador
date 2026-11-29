@@ -133,7 +133,7 @@ public class DashboardService {
                 .forEach(row -> open.put((Long) row[0], (Long) row[1]));
 
         var rows = new ArrayList<DashboardView.NamedCount>();
-        for (AppUser agent : users.findByRoleOrderByName(Role.INTERNO)) {
+        for (AppUser agent : users.findByRoleAndActiveTrueOrderByName(Role.INTERNO)) {
             rows.add(new DashboardView.NamedCount(agent.getId(), agent.getName(), open.getOrDefault(agent.getId(), 0L)));
         }
         rows.sort(Comparator.comparingLong(DashboardView.NamedCount::count).reversed()

@@ -79,7 +79,7 @@ class TicketReportApiTest {
 
     private MockHttpServletRequestBuilder request(String email) {
         AppUser actor = users.findByEmail(email).orElseThrow();
-        return get(ENDPOINT).with(jwt().jwt(token -> token.subject(actor.getId().toString())));
+        return get(ENDPOINT).with(jwt().jwt(token -> token.subject(actor.getId().toString()).claim("role", actor.getRole().name())));
     }
 
     private XSSFWorkbook readReport(MockHttpServletRequestBuilder request) throws Exception {

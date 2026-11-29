@@ -38,6 +38,9 @@ public class AppUser {
     @JoinColumn(name = "company_id")
     private Company company;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     protected AppUser() {
     }
 
@@ -71,5 +74,25 @@ public class AppUser {
 
     public Company getCompany() {
         return company;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    /** Clients belong to one company; internal users to none (enforced by a database check too). */
+    public void update(String name, String email, Role role, Company company) {
+        this.name = name;
+        this.email = email;
+        this.role = role;
+        this.company = role == Role.CLIENTE ? company : null;
+    }
+
+    public void changePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

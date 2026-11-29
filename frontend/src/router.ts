@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
  * server, so the single JAR keeps serving index.html without extra routing rules, and links in
  * e-mails can open a ticket directly.
  */
-export type Page = "inicio" | "tickets";
+export type Page = "inicio" | "tickets" | "empresas" | "usuarios" | "perfil";
 
 export interface Route {
   page: Page;
@@ -24,6 +24,13 @@ export function parseRoute(hash: string): Route {
       ticketId: Number.isInteger(ticketId) && ticketId > 0 ? ticketId : null,
       params,
     };
+  }
+  if (
+    section === "empresas" ||
+    section === "usuarios" ||
+    section === "perfil"
+  ) {
+    return { page: section, ticketId: null, params };
   }
   return { page: "inicio", ticketId: null, params };
 }
