@@ -126,18 +126,18 @@ public class UserAdminService {
     }
 
     private long activeAssigned(AppUser user) {
-        return em.createQuery("select count(t) from Ticket t where t.assignee.id = :id and t.status <> :resolved",
+        return em.createQuery("select count(t) from Ticket t where t.assignee.id = :id and t.status not in :closed",
                         Long.class)
                 .setParameter("id", user.getId())
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getSingleResult();
     }
 
     private Map<Long, Long> activeAssignedByUser() {
         var counts = new HashMap<Long, Long>();
         em.createQuery("select t.assignee.id, count(t) from Ticket t where t.assignee is not null"
-                        + " and t.status <> :resolved group by t.assignee.id", Object[].class)
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                        + " and t.status not in :closed group by t.assignee.id", Object[].class)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getResultList()
                 .forEach(row -> counts.put((Long) row[0], (Long) row[1]));
         return counts;

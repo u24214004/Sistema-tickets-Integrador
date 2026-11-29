@@ -103,6 +103,15 @@ public class TicketController {
         return tickets.update(current.resolve(jwt), id, request);
     }
 
+    @PostMapping("/{id}/cancel")
+    @Transactional
+    public TicketDtos.View cancel(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
+        return tickets.cancel(current.resolve(jwt), id);
+    }
+
     @PutMapping("/{id}/assignee")
     @Transactional
     public TicketDtos.View assign(

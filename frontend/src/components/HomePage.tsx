@@ -118,7 +118,11 @@ export default function HomePage({
           <section className="kpi-row" aria-label="Indicadores">
             <Kpi
               label="Tickets activos"
-              value={data.total - count(data.byStatus, "RESUELTO")}
+              value={
+                data.total -
+                count(data.byStatus, "RESUELTO") -
+                count(data.byStatus, "CANCELADO")
+              }
               hint="Abiertos, en proceso o en espera"
               href="#/tickets"
             />

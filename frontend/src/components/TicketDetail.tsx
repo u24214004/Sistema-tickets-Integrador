@@ -19,6 +19,7 @@ export default function TicketDetail({
   onClose,
   onEdit,
   onAssigned,
+  onCancelled,
   onExpired,
   onHoursChanged,
 }: {
@@ -27,12 +28,15 @@ export default function TicketDetail({
   onClose: () => void;
   onEdit: (ticket: Ticket) => void;
   onAssigned: (ticket: Ticket) => void;
+  onCancelled?: (ticket: Ticket) => void;
   onExpired: () => void;
   onHoursChanged?: () => void;
 }) {
   const internal = session.user.role === "INTERNO";
+  const cancelled = ticket.status === "CANCELADO";
   const [agents, setAgents] = useState<Agent[]>([]);
   const [assigning, setAssigning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"conversation" | "hours" | "history">(
     "conversation",
@@ -79,6 +83,26 @@ export default function TicketDetail({
       setAssigning(false);
     }
   };
+  const cancel = async () => {
+    if (!window.confirm("¿Cancelar este ticket? No se podrá volver a abrir"))
+      return;
+    setError("");
+    setCancelling(true);
+    try {
+      const updated = await request<Ticket>(
+        `/tickets/${ticket.id}/cancel`,
+        session.token,
+        { method: "POST" },
+      );
+      (onCancelled ?? onAssigned)(updated);
+    } catch (failure) {
+      const problem = failure as ApiError;
+      if (problem.status === 401) onExpired();
+      else setError(problem.message);
+    } finally {
+      setCancelling(false);
+    }
+  };
   return (
     <Modal title={ticket.code} onClose={onClose}>
       <div className="ticket-detail">
@@ -86,7 +110,9 @@ export default function TicketDetail({
           <span className={`badge severity-${ticket.severity}`}>
             {severityLabels[ticket.severity]}
           </span>
-          <span className="badge status-badge">
+          <span
+            className={`badge status-badge${cancelled ? " status-CANCELADO" : ""}`}
+          >
             {statusLabels[ticket.status]}
           </span>
         </div>
@@ -104,7 +130,7 @@ export default function TicketDetail({
           <div>
             <dt>Responsable</dt>
             <dd>
-              {internal ? (
+              {internal && !cancelled ? (
                 <span className="assignee-control">
                   <select
                     aria-label="Responsable"
@@ -133,7 +159,8 @@ export default function TicketDetail({
                   ) : null}
                 </span>
               ) : (
-                (ticket.assigneeName ?? "Pendiente de asignación")
+                (ticket.assigneeName ??
+                (cancelled ? "Sin asignar" : "Pendiente de asignación"))
               )}
             </dd>
           </div>
@@ -141,6 +168,17 @@ export default function TicketDetail({
             <dt>Registrado</dt>
             <dd>{formatDate(ticket.createdAt)}</dd>
           </div>
+          {cancelled ? (
+            <div>
+              <dt>Cancelado</dt>
+              <dd>
+                {ticket.cancelledByName ?? "Equipo de soporte"}
+                {ticket.cancelledAt
+                  ? ` · ${formatDate(ticket.cancelledAt)}`
+                  : ""}
+              </dd>
+            </div>
+          ) : null}
         </dl>
         <div className="detail-tabs" role="tablist" aria-label="Seguimiento">
           {tabs.map(([key, label]) => (
@@ -193,9 +231,20 @@ export default function TicketDetail({
           <button className="secondary" onClick={onClose}>
             Volver a la bandeja
           </button>
-          <button className="primary" onClick={() => onEdit(ticket)}>
-            Editar
-          </button>
+          {internal && !cancelled ? (
+            <button
+              className="secondary danger-text"
+              disabled={cancelling}
+              onClick={cancel}
+            >
+              {cancelling ? "Cancelando…" : "Cancelar ticket"}
+            </button>
+          ) : null}
+          {!cancelled ? (
+            <button className="primary" onClick={() => onEdit(ticket)}>
+              Editar
+            </button>
+          ) : null}
         </div>
       </div>
     </Modal>
