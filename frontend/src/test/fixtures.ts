@@ -8,6 +8,7 @@ export const emptyDashboard: DashboardData = {
     { key: "EN_ESPERA", count: 0 },
     { key: "RESUELTO", count: 0 },
     { key: "CANCELADO", count: 0 },
+    { key: "CERRADO", count: 0 },
   ],
   bySeverity: [
     { key: "CRITICA", count: 0 },

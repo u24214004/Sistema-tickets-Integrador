@@ -121,7 +121,8 @@ export default function HomePage({
               value={
                 data.total -
                 count(data.byStatus, "RESUELTO") -
-                count(data.byStatus, "CANCELADO")
+                count(data.byStatus, "CANCELADO") -
+                count(data.byStatus, "CERRADO")
               }
               hint="Abiertos, en proceso o en espera"
               href="#/tickets"
@@ -151,7 +152,10 @@ export default function HomePage({
             )}
             <Kpi
               label="Resueltos"
-              value={count(data.byStatus, "RESUELTO")}
+              value={
+                count(data.byStatus, "RESUELTO") +
+                count(data.byStatus, "CERRADO")
+              }
               hint={`De ${tickets(data.total)} en total`}
               href="#/tickets?status=RESUELTO"
             />

@@ -1,24 +1,40 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+
+/**
+ * Open modals, innermost last. A dialog opened on top of another (a confirmation over the
+ * ticket detail) must be the only one that reacts to Escape and traps Tab.
+ */
+const openModals: symbol[] = [];
+
 export default function Modal({
   title,
   onClose,
   children,
+  className,
+  role = "dialog",
+  describedBy,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  className?: string;
+  role?: "dialog" | "alertdialog";
+  describedBy?: string;
 }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
+    const me = Symbol("modal");
+    openModals.push(me);
     const previous = document.activeElement as HTMLElement | null;
     const first = panel.current?.querySelector<HTMLElement>(
       "button,input,select,textarea",
     );
     first?.focus();
     const handle = (event: KeyboardEvent) => {
+      if (openModals[openModals.length - 1] !== me) return;
       if (event.key === "Escape") closeRef.current();
       if (event.key !== "Tab") return;
       const items = [
@@ -46,6 +62,7 @@ export default function Modal({
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", handle);
+      openModals.splice(openModals.indexOf(me), 1);
       document.body.style.overflow = overflow;
       previous?.focus();
     };
@@ -54,10 +71,11 @@ export default function Modal({
     <div className="modal-backdrop">
       <div
         ref={panel}
-        className="modal-panel"
-        role="dialog"
+        className={`modal-panel${className ? ` ${className}` : ""}`}
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
       >
         <div className="modal-header">
           <h2 id={titleId}>{title}</h2>

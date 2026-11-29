@@ -98,14 +98,17 @@ public class DashboardService {
         return days.entrySet().stream().map(e -> new DashboardView.DayCount(e.getKey(), e.getValue())).toList();
     }
 
-    /** Hours from creation to the latest move to RESUELTO, for tickets that are resolved now. */
+    /**
+     * Hours from creation to the latest move to RESUELTO, for tickets that are solved now
+     * (still RESUELTO or already confirmed and CERRADO by the client).
+     */
     private List<Double> resolutionHours(AppUser actor) {
         var jpql = "select e.ticket.createdAt, max(e.occurredAt) from TicketEvent e join e.ticket t"
-                + " where e.action = :action and e.detail like :resolved and t.status = :status";
+                + " where e.action = :action and e.detail like :resolved and t.status in :status";
         var query = scoped(actor, jpql, " group by e.ticket.id, e.ticket.createdAt", Object[].class);
         query.setParameter("action", TicketEvent.STATUS_CHANGED);
         query.setParameter("resolved", "%-> " + TicketStatus.RESUELTO.name());
-        query.setParameter("status", TicketStatus.RESUELTO);
+        query.setParameter("status", TicketStatus.SOLVED);
         return query.getResultList().stream()
                 .map(row -> Duration.between((Instant) row[0], (Instant) row[1]).toMinutes() / 60.0)
                 .toList();

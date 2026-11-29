@@ -56,7 +56,7 @@ class TicketControllerTest {
     private AppUser client;
 
     private final TicketDtos.View view = new TicketDtos.View(7L, "TC-2026-00007", "VPN caída", "Sin acceso",
-            1L, "Acme SAC", "Cliente Acme", Severity.ALTA, TicketStatus.ABIERTO, Instant.parse("2026-11-19T15:00:00Z"), null, null, 0, null, null);
+            1L, "Acme SAC", "Cliente Acme", Severity.ALTA, TicketStatus.ABIERTO, Instant.parse("2026-11-19T15:00:00Z"), null, null, 0, null, null, null, null);
 
     @BeforeEach
     void setUp() {
@@ -101,7 +101,7 @@ class TicketControllerTest {
     @Test
     void unknownStatusFilterReturnsBadRequest() throws Exception {
         // When / Then
-        mvc.perform(get("/api/tickets").param("status", "CERRADO").with(asClient()))
+        mvc.perform(get("/api/tickets").param("status", "ARCHIVADO").with(asClient()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Solicitud inválida"));
         verifyNoInteractions(tickets);
@@ -209,7 +209,7 @@ class TicketControllerTest {
         // Given
         var auth = asClient();
         var edited = new TicketDtos.View(7L, "TC-2026-00007", "VPN restablecida", "Listo",
-                1L, "Acme SAC", "Cliente Acme", Severity.BAJA, TicketStatus.RESUELTO, view.createdAt(), null, null, 0, null, null);
+                1L, "Acme SAC", "Cliente Acme", Severity.BAJA, TicketStatus.RESUELTO, view.createdAt(), null, null, 0, null, null, null, null);
         when(tickets.update(eq(client), eq(7L), any(TicketDtos.UpdateRequest.class))).thenReturn(edited);
 
         // When / Then
