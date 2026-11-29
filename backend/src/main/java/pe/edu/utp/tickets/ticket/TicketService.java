@@ -89,6 +89,13 @@ public class TicketService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede cambiar el estado");
         }
 
+        if (ticket.getStatus().isFinal()) {
+            throw cancelledConflict();
+        }
+        if (request.status().isFinal()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Para cancelar un ticket usa la opción Cancelar ticket");
+        }
+
         Long companyId = request.companyId() != null ? request.companyId() : ticket.getCompany().getId();
         if (actor.getRole() == Role.CLIENTE) {
             if (!Objects.equals(companyId, actor.getCompany().getId())) {
@@ -120,6 +127,9 @@ public class TicketService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede asignar tickets");
         }
         Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
+        if (ticket.getStatus().isFinal()) {
+            throw cancelledConflict();
+        }
 
         AppUser assignee = null;
         if (request.assigneeId() != null) {
@@ -137,6 +147,28 @@ public class TicketService {
             activity.publishEvent(TicketActivity.assigned(ticket.getId(), actor.getId()));
             log.info("Ticket asignado id={} responsable_id={} actor_id={}", ticket.getId(), newId, actor.getId());
         }
+        return TicketDtos.View.of(ticket);
+    }
+
+    /**
+     * Moves a ticket to CANCELADO, a final status. Only the internal team may do it; the ticket,
+     * its comments, hours and history are kept, and who cancelled it and when is recorded.
+     */
+    @Transactional
+    public TicketDtos.View cancel(AppUser actor, long id) {
+        if (actor.getRole() != Role.INTERNO) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede cancelar tickets");
+        }
+        Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
+        if (ticket.getStatus().isFinal()) {
+            throw cancelledConflict();
+        }
+
+        TicketStatus previous = ticket.getStatus();
+        ticket.cancel(actor);
+        events.save(TicketEvent.statusChanged(ticket, actor, previous, ticket.getStatus()));
+        activity.publishEvent(TicketActivity.statusChanged(ticket.getId(), actor.getId(), previous));
+        log.info("Ticket cancelado id={} estado_anterior={} actor_id={}", ticket.getId(), previous, actor.getId());
         return TicketDtos.View.of(ticket);
     }
 
@@ -281,6 +313,10 @@ public class TicketService {
         Snapshot(Ticket t) {
             this(t.getCompany().getId(), t.getTitle(), t.getDescription(), t.getSeverity(), t.getStatus());
         }
+    }
+
+    private static ApiException cancelledConflict() {
+        return new ApiException(HttpStatus.CONFLICT, "El ticket está cancelado y ya no se puede modificar");
     }
 
     private static ApiException notFound() {

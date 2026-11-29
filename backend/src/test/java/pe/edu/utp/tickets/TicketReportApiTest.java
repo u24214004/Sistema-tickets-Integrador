@@ -23,6 +23,7 @@ import pe.edu.utp.tickets.ticket.CommentRepository;
 import pe.edu.utp.tickets.ticket.EventRepository;
 import pe.edu.utp.tickets.ticket.Severity;
 import pe.edu.utp.tickets.ticket.TicketDtos;
+import pe.edu.utp.tickets.ticket.TicketStatus;
 import pe.edu.utp.tickets.ticket.TicketRepository;
 import pe.edu.utp.tickets.ticket.TicketService;
 
@@ -127,9 +128,9 @@ class TicketReportApiTest {
 
             assertThat(detail.getPaneInformation().isFreezePane()).isTrue();
 
-            var total = book.getSheet("Resumen").getRow(5).getCell(1);
+            var total = book.getSheet("Resumen").getRow(TicketStatus.values().length + 1).getCell(1);
             assertThat(total.getCellType()).isEqualTo(CellType.FORMULA);
-            assertThat(total.getCellFormula()).isEqualTo("SUM(B2:B5)");
+            assertThat(total.getCellFormula()).isEqualTo("SUM(B2:B" + (TicketStatus.values().length + 1) + ")");
             assertThat(total.getNumericCellValue()).isEqualTo((double) expected);
         }
     }

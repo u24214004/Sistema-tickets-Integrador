@@ -112,15 +112,15 @@ public class DashboardService {
     }
 
     private long assignedToMe(AppUser actor) {
-        return em.createQuery("select count(t) from Ticket t where t.assignee.id = :me and t.status <> :resolved", Long.class)
+        return em.createQuery("select count(t) from Ticket t where t.assignee.id = :me and t.status not in :closed", Long.class)
                 .setParameter("me", actor.getId())
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getSingleResult();
     }
 
     private long unassignedOpen() {
-        return em.createQuery("select count(t) from Ticket t where t.assignee is null and t.status <> :resolved", Long.class)
-                .setParameter("resolved", TicketStatus.RESUELTO)
+        return em.createQuery("select count(t) from Ticket t where t.assignee is null and t.status not in :closed", Long.class)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getSingleResult();
     }
 
@@ -128,8 +128,8 @@ public class DashboardService {
     private List<DashboardView.NamedCount> workload() {
         var open = new HashMap<Long, Long>();
         em.createQuery("select t.assignee.id, count(t) from Ticket t"
-                        + " where t.assignee is not null and t.status <> :resolved group by t.assignee.id", Object[].class)
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                        + " where t.assignee is not null and t.status not in :closed group by t.assignee.id", Object[].class)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getResultList()
                 .forEach(row -> open.put((Long) row[0], (Long) row[1]));
 
@@ -148,9 +148,9 @@ public class DashboardService {
 
     private List<DashboardView.NamedCount> openByCompany() {
         return em.createQuery("select t.company.id, t.company.name, count(t) from Ticket t"
-                        + " where t.status <> :resolved group by t.company.id, t.company.name"
+                        + " where t.status not in :closed group by t.company.id, t.company.name"
                         + " order by count(t) desc, t.company.name", Object[].class)
-                .setParameter("resolved", TicketStatus.RESUELTO)
+                .setParameter("closed", TicketStatus.CLOSED)
                 .getResultList()
                 .stream()
                 .map(row -> new DashboardView.NamedCount((Long) row[0], (String) row[1], (Long) row[2]))

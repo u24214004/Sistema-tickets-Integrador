@@ -1,5 +1,10 @@
 export type Severity = "CRITICA" | "ALTA" | "MEDIA" | "BAJA";
-export type TicketStatus = "ABIERTO" | "EN_PROCESO" | "EN_ESPERA" | "RESUELTO";
+export type TicketStatus =
+  | "ABIERTO"
+  | "EN_PROCESO"
+  | "EN_ESPERA"
+  | "RESUELTO"
+  | "CANCELADO";
 export interface User {
   id: number;
   name: string;
@@ -27,6 +32,8 @@ export interface Ticket {
   assigneeId: number | null;
   assigneeName: string | null;
   loggedMinutes: number;
+  cancelledByName?: string | null;
+  cancelledAt?: string | null;
 }
 export interface TimeEntry {
   id: number;
@@ -212,7 +219,15 @@ export const statusLabels: Record<TicketStatus, string> = {
   EN_PROCESO: "En proceso",
   EN_ESPERA: "En espera",
   RESUELTO: "Resuelto",
+  CANCELADO: "Cancelado",
 };
+/** CANCELADO is final and only set through the cancel action, never from the edit form. */
+export const editableStatuses: TicketStatus[] = [
+  "ABIERTO",
+  "EN_PROCESO",
+  "EN_ESPERA",
+  "RESUELTO",
+];
 export const formatDate = (value: string) =>
   new Intl.DateTimeFormat("es-PE", {
     dateStyle: "medium",
