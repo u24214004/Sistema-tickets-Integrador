@@ -39,6 +39,37 @@ export interface Agent {
   name: string;
 }
 export type AssigneeFilter = "" | "me" | "none";
+export interface DashboardCount {
+  key: string;
+  count: number;
+}
+export interface NamedCount {
+  id: number | null;
+  name: string;
+  count: number;
+}
+export interface DashboardActivity {
+  ticketId: number;
+  ticketCode: string;
+  ticketTitle: string;
+  action: string;
+  detail: string | null;
+  actorName: string;
+  occurredAt: string;
+}
+export interface DashboardData {
+  total: number;
+  byStatus: DashboardCount[];
+  bySeverity: DashboardCount[];
+  createdPerDay: { date: string; count: number }[];
+  averageResolutionHours: number | null;
+  resolvedMeasured: number;
+  assignedToMe: number | null;
+  unassignedOpen: number | null;
+  workload: NamedCount[];
+  openByCompany: NamedCount[];
+  recentActivity: DashboardActivity[];
+}
 export interface TicketPage {
   content: Ticket[];
   totalElements: number;

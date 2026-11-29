@@ -5,6 +5,8 @@ Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gest
 ## Funciones disponibles
 
 - Login real con BCrypt y JWT de una hora.
+- Navegación con menú lateral (Inicio y Tickets) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
+- Panel de inicio con indicadores, gráficos y actividad reciente, limitado a lo que cada rol puede ver.
 - Dos roles: INTERNO (administrador/consultor) y CLIENTE.
 - Creación, listado paginado, filtros, detalle y edición de tickets.
 - Cambio de estado reservado al equipo INTERNO; el cliente puede corregir asunto, descripción y severidad de sus tickets.
@@ -33,7 +35,7 @@ Requiere JDK 21 y Node compatible con Vite (el desarrollo fue verificado con Nod
 .\scripts\Start-Frontend.ps1
 ```
 
-Abre http://localhost:5173. El perfil demo usa una base de datos en memoria: los registros se pierden al reiniciar el backend. No modifica el PostgreSQL instalado.
+Abre http://localhost:5173 (también funciona http://127.0.0.1:5173, la dirección que muestra Vite). El perfil demo usa una base de datos en memoria: los registros se pierden al reiniciar el backend. No modifica el PostgreSQL instalado.
 
 ## Ejecución con PostgreSQL persistente
 
@@ -116,6 +118,25 @@ Problemas frecuentes:
 | `Connection to localhost:55432 refused` | PostgreSQL no está iniciado | `docker compose -p tickets-apf3 up -d --wait` |
 | `UnsupportedClassVersionError` | Se ejecutó con un Java anterior a 21 | Define `JAVA_HOME` con un JDK 21; el `.bat` lo usa automáticamente |
 | `/` responde `404` "Recurso no encontrado" | El JAR se generó sin el frontend | Genera el JAR con `Build-Release.ps1`, no con `mvnw package` solo |
+| En desarrollo, el login dice "No pudimos conectar con el servidor" | El backend no está iniciado o aún arranca | Espera `Started TicketsApplication` en la consola del backend |
+
+## Panel de inicio
+
+Después de iniciar sesión se abre **Inicio** (`#/inicio`). Todo sale de `GET /api/dashboard`, que aplica el mismo alcance que la bandeja: un cliente solo ve los números de su empresa.
+
+| Sección | Interno | Cliente |
+| --- | --- | --- |
+| Indicadores: tickets activos, resueltos y tiempo promedio de resolución | ✓ | ✓ |
+| Indicadores: asignados a mí y sin asignar | ✓ | — |
+| Indicador: en proceso | — | ✓ |
+| Tickets registrados en los últimos 14 días (por día, hora de Lima) | ✓ | ✓ |
+| Tickets por estado y por severidad | ✓ | ✓ |
+| Carga por consultor y tickets activos por empresa | ✓ | — |
+| Actividad reciente (últimos 8 movimientos) | ✓ | ✓ |
+
+Los indicadores y las barras son enlaces: llevan a la bandeja ya filtrada (por ejemplo, "Sin asignar" abre `#/tickets?assignee=none`). Cada gráfico tiene **Ver tabla**, y sus valores también aparecen al pasar el mouse o con el teclado. El tiempo promedio de resolución mide, para los tickets resueltos, desde la creación hasta el último cambio a `RESUELTO` registrado en el historial.
+
+Los gráficos no usan librerías: son componentes propios (`charts.tsx`) con un solo tono de verde, validado por contraste y saturación sobre fondo blanco. El enlace de los correos abre directamente el ticket (`APP_BASE_URL/#/tickets/{id}`).
 
 ## Asignación e historial de tickets
 
@@ -160,7 +181,7 @@ MAIL_PASSWORD=contraseña-de-aplicación-de-16-letras
 MAIL_FROM=tu-cuenta@gmail.com
 ```
 
-Gmail limita la cantidad de envíos diarios, de sobra para una demostración. Las cuentas demo usan `@demo.local`, que no existe: para la sustentación define `MAIL_REDIRECT_TO=tu-correo@gmail.com` y todos los correos llegarán a esa bandeja, con el destinatario original indicado en el asunto. Para que el botón del correo abra la app correcta, ajusta `APP_BASE_URL`.
+Gmail limita la cantidad de envíos diarios, de sobra para una demostración. Para probar con tu propia bandeja, agrega `DEMO_EXTRA_EMAIL=tu-correo@gmail.com` al `.env`: el modo demo crea un cliente de Andina con ese correo y la contraseña `Demo2026!`. Las cuentas demo usan `@demo.local`, que no existe: para la sustentación define `MAIL_REDIRECT_TO=tu-correo@gmail.com` y todos los correos llegarán a esa bandeja, con el destinatario original indicado en el asunto. Para que el botón del correo abra la app correcta, ajusta `APP_BASE_URL`.
 
 ## Exportar tickets a Excel (POI + Guava)
 

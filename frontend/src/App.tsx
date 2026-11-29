@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "./types";
 import Login from "./components/Login";
-import Dashboard from "./components/Dashboard";
+import Workspace from "./components/Workspace";
 import "./styles.css";
 export default function App() {
   // Keep the bearer token in memory; a reload requires a fresh login.
@@ -32,7 +32,7 @@ export default function App() {
       />
     );
   return (
-    <Dashboard
+    <Workspace
       session={session}
       onExpired={expired}
       onLogout={() => {
