@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import Dashboard from "../components/Dashboard";
+import TicketsPage from "../components/TicketsPage";
+import { parseRoute } from "../router";
 import type { Session } from "../types";
 
 const session: Session = {
@@ -58,7 +59,11 @@ describe("Exportación de tickets", () => {
       .mockImplementation(() => {});
     const user = userEvent.setup();
     render(
-      <Dashboard session={session} onLogout={vi.fn()} onExpired={vi.fn()} />,
+      <TicketsPage
+        session={session}
+        route={parseRoute("#/tickets")}
+        onExpired={vi.fn()}
+      />,
     );
     await user.selectOptions(screen.getByLabelText("Severidad"), "ALTA");
     await user.click(
@@ -77,7 +82,11 @@ describe("Exportación de tickets", () => {
     setup(false);
     const user = userEvent.setup();
     render(
-      <Dashboard session={session} onLogout={vi.fn()} onExpired={vi.fn()} />,
+      <TicketsPage
+        session={session}
+        route={parseRoute("#/tickets")}
+        onExpired={vi.fn()}
+      />,
     );
     await user.click(
       await screen.findByRole("button", { name: "Exportar Excel" }),

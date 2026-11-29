@@ -3,12 +3,12 @@ package pe.edu.utp.tickets.report;
 import pe.edu.utp.tickets.ticket.Severity;
 import pe.edu.utp.tickets.ticket.TicketStatus;
 
-final class ReportLabels {
+public final class ReportLabels {
 
     private ReportLabels() {
     }
 
-    static String status(TicketStatus value) {
+    public static String status(TicketStatus value) {
         return switch (value) {
             case ABIERTO -> "Abierto";
             case EN_PROCESO -> "En proceso";
@@ -17,7 +17,7 @@ final class ReportLabels {
         };
     }
 
-    static String severity(Severity value) {
+    public static String severity(Severity value) {
         return switch (value) {
             case CRITICA -> "Crítica";
             case ALTA -> "Alta";

@@ -7,6 +7,9 @@ spring:
     password: ${DB_PASSWORD}
   jpa:
     show-sql: false
+app:
+  mail:
+    base-url: ${APP_BASE_URL:http://localhost:8080}
 logging:
   level:
     root: INFO

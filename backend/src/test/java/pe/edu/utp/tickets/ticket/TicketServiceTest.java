@@ -19,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -27,8 +28,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 import pe.edu.utp.tickets.api.ApiException;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
+import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
 import pe.edu.utp.tickets.company.CompanyRepository;
+import pe.edu.utp.tickets.notification.TicketActivity;
 
 @ExtendWith(MockitoExtension.class)
 class TicketServiceTest {
@@ -41,6 +44,15 @@ class TicketServiceTest {
 
     @Mock
     private EventRepository events;
+
+    @Mock
+    private UserRepository users;
+
+    @Mock
+    private ApplicationEventPublisher activity;
+
+    @Mock
+    private CommentRepository comments;
 
     @InjectMocks
     private TicketService service;
@@ -70,6 +82,7 @@ class TicketServiceTest {
         verify(events).save(event.capture());
         assertThat(event.getValue().getActor()).isSameAs(client);
         assertThat(event.getValue().getTicket().getId()).isEqualTo(100L);
+        verify(activity).publishEvent(TicketActivity.created(100L, 10L));
     }
 
     @Test
@@ -166,6 +179,164 @@ class TicketServiceTest {
         assertThat(existing.getCompany()).isSameAs(acme);
         assertThat(existing.getStatus()).isEqualTo(TicketStatus.ABIERTO);
         verifyNoInteractions(companies);
+    }
+
+    @Test
+    void clientCannotChangeStatusOfOwnTicket() {
+        // Given
+        var existing = ticket(9L, acme);
+        var request = new TicketDtos.UpdateRequest("Asunto 9", "Detalle",
+                Severity.MEDIA, TicketStatus.RESUELTO, null);
+        when(tickets.findById(9L)).thenReturn(Optional.of(existing));
+
+        // When / Then
+        assertThatThrownBy(() -> service.update(client, 9L, request))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThat(existing.getStatus()).isEqualTo(TicketStatus.ABIERTO);
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void clientEditsOwnTicketKeepingStatusAndEditionIsRecorded() {
+        // Given
+        var existing = ticket(11L, acme);
+        var request = new TicketDtos.UpdateRequest("Asunto corregido", "Detalle",
+                Severity.ALTA, TicketStatus.ABIERTO, null);
+        when(tickets.findById(11L)).thenReturn(Optional.of(existing));
+
+        // When
+        service.update(client, 11L, request);
+
+        // Then
+        var event = ArgumentCaptor.forClass(TicketEvent.class);
+        verify(events).save(event.capture());
+        assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.EDITED);
+        assertThat(event.getValue().getDetail()).isEqualTo("asunto, severidad");
+        assertThat(event.getValue().getActor()).isSameAs(client);
+        verifyNoInteractions(activity);
+    }
+
+    @Test
+    void internalStatusChangeIsRecordedWithPreviousAndNewStatus() {
+        // Given
+        var existing = ticket(12L, acme);
+        var request = new TicketDtos.UpdateRequest("Asunto 12", "Detalle",
+                Severity.MEDIA, TicketStatus.EN_PROCESO, 1L);
+        when(tickets.findById(12L)).thenReturn(Optional.of(existing));
+        when(companies.findById(1L)).thenReturn(Optional.of(acme));
+
+        // When
+        service.update(agent, 12L, request);
+
+        // Then
+        var event = ArgumentCaptor.forClass(TicketEvent.class);
+        verify(events).save(event.capture());
+        assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.STATUS_CHANGED);
+        assertThat(event.getValue().getDetail()).isEqualTo("ABIERTO -> EN_PROCESO");
+        assertThat(event.getValue().getActor()).isSameAs(agent);
+        verify(activity).publishEvent(TicketActivity.statusChanged(12L, 20L, TicketStatus.ABIERTO));
+    }
+
+    @Test
+    void updateWithoutChangesRecordsNoEvent() {
+        // Given
+        var existing = ticket(13L, acme);
+        var request = new TicketDtos.UpdateRequest("  Asunto   13 ", "Detalle",
+                Severity.MEDIA, TicketStatus.ABIERTO, null);
+        when(tickets.findById(13L)).thenReturn(Optional.of(existing));
+
+        // When
+        service.update(client, 13L, request);
+
+        // Then
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void internalUserAssignsTicketAndAssignmentIsRecorded() {
+        // Given
+        var existing = ticket(14L, acme);
+        var consultant = user(21L, Role.INTERNO, null);
+        when(tickets.findById(14L)).thenReturn(Optional.of(existing));
+        when(users.findById(21L)).thenReturn(Optional.of(consultant));
+
+        // When
+        var view = service.assign(agent, 14L, new TicketDtos.AssignRequest(21L));
+
+        // Then
+        assertThat(view.assigneeId()).isEqualTo(21L);
+        assertThat(view.assigneeName()).isEqualTo("Usuario 21");
+        var event = ArgumentCaptor.forClass(TicketEvent.class);
+        verify(events).save(event.capture());
+        assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.ASSIGNED);
+        assertThat(event.getValue().getDetail()).isEqualTo("Usuario 21");
+        verify(activity).publishEvent(TicketActivity.assigned(14L, 20L));
+    }
+
+    @Test
+    void reassigningToSameResponsibleRecordsNoEvent() {
+        // Given
+        var consultant = user(21L, Role.INTERNO, null);
+        var existing = ticket(15L, acme);
+        existing.assignTo(consultant);
+        when(tickets.findById(15L)).thenReturn(Optional.of(existing));
+        when(users.findById(21L)).thenReturn(Optional.of(consultant));
+
+        // When
+        service.assign(agent, 15L, new TicketDtos.AssignRequest(21L));
+
+        // Then
+        verifyNoInteractions(events, activity);
+    }
+
+    @Test
+    void clientCannotAssignTickets() {
+        // When / Then
+        assertThatThrownBy(() -> service.assign(client, 1L, new TicketDtos.AssignRequest(20L)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(tickets, users, events);
+    }
+
+    @Test
+    void clientUserCannotBeAssignedAsResponsible() {
+        // Given
+        when(tickets.findById(16L)).thenReturn(Optional.of(ticket(16L, acme)));
+        when(users.findById(10L)).thenReturn(Optional.of(client));
+
+        // When / Then
+        assertThatThrownBy(() -> service.assign(agent, 16L, new TicketDtos.AssignRequest(10L)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void clientCannotWriteInternalNotes() {
+        when(tickets.findById(17L)).thenReturn(Optional.of(ticket(17L, acme)));
+
+        assertThatThrownBy(() -> service.addComment(client, 17L, new TicketDtos.CommentRequest("Hola", true)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(comments, events, activity);
+    }
+
+    @Test
+    void internalNoteIsSavedWithoutHistoryEvent() {
+        when(tickets.findById(18L)).thenReturn(Optional.of(ticket(18L, acme)));
+        when(comments.save(any(TicketComment.class))).thenAnswer(call -> {
+            TicketComment c = call.getArgument(0);
+            ReflectionTestUtils.setField(c, "id", 70L);
+            return c;
+        });
+
+        var view = service.addComment(agent, 18L, new TicketDtos.CommentRequest("  Revisar contrato  ", true));
+
+        assertThat(view.internal()).isTrue();
+        assertThat(view.body()).isEqualTo("Revisar contrato");
+        verifyNoInteractions(events);
+        verify(activity).publishEvent(TicketActivity.commented(18L, 20L, 70L));
     }
 
     @ParameterizedTest

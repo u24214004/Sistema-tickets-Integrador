@@ -15,11 +15,29 @@ public class CurrentUser {
     }
 
     public AppUser resolve(Jwt jwt) {
+        AppUser user;
         try {
-            return users.findById(Long.parseLong(jwt.getSubject()))
+            user = users.findById(Long.parseLong(jwt.getSubject()))
                     .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Sesión inválida"));
         } catch (NumberFormatException e) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Sesión inválida");
         }
+        if (!user.isActive()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Tu cuenta está desactivada");
+        }
+        // The role travels in the token; if an administrator changed it, the old token must not keep it.
+        if (!user.getRole().name().equals(jwt.getClaimAsString("role"))) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Tus permisos cambiaron. Inicia sesión nuevamente");
+        }
+        return user;
+    }
+
+    /** For administration endpoints: the URL rule already requires the role, this checks it is still current. */
+    public AppUser requireInternal(Jwt jwt) {
+        AppUser user = resolve(jwt);
+        if (user.getRole() != Role.INTERNO) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta operación");
+        }
+        return user;
     }
 }

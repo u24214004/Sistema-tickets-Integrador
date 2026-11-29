@@ -28,12 +28,16 @@ export async function request<T>(
       0,
     );
   }
+  if (response.status === 204) return undefined as T;
   let body;
   try {
     body = await response.json();
   } catch {
+    // A 5xx without JSON usually comes from the dev proxy when the backend is not running yet.
     throw new ApiError(
-      "El servicio no devolvió una respuesta válida.",
+      response.status >= 500
+        ? "No pudimos conectar con el servidor. Verifica que el backend esté iniciado e inténtalo nuevamente."
+        : "El servicio no devolvió una respuesta válida.",
       response.status,
     );
   }
@@ -49,6 +53,7 @@ export async function request<T>(
 export async function downloadReport(
   path: string,
   token: string,
+  filename = "tickets.xlsx",
 ): Promise<void> {
   let response: Response;
   try {
@@ -81,7 +86,7 @@ export async function downloadReport(
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "tickets.xlsx";
+  link.download = filename;
   document.body.append(link);
   try {
     link.click();
