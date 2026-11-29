@@ -191,7 +191,7 @@ class NotificationPlannerTest {
 
     private NotificationPlanner planner(boolean enabled) {
         var settings = new MailSettings(enabled, "soporte@example.com", "", "http://localhost:5173", 3);
-        return new NotificationPlanner(tickets, users, notifications, templates, settings, comments);
+        return new NotificationPlanner(tickets, users, notifications, templates, settings, comments, null, null);
     }
 
     private static Company company() {

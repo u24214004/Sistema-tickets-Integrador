@@ -77,7 +77,8 @@ public class NotificationSender {
             notification.markSent();
             outcomes.get(NotificationStatus.ENVIADO).increment();
             log.info("Correo enviado id={} ticket_id={} destinatario_id={} tipo={}",
-                    id, notification.getTicket().getId(), notification.getRecipient().getId(), notification.getKind());
+                    id, notification.getTicket() == null ? null : notification.getTicket().getId(),
+                    notification.getRecipient().getId(), notification.getKind());
         } catch (MailException | MessagingException e) {
             notification.markFailed(e.getMessage());
             outcomes.get(NotificationStatus.FALLIDO).increment();

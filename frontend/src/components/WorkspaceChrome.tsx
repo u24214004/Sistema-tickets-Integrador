@@ -18,6 +18,18 @@ const groups: { caption: string; items: NavItem[] }[] = [
     ],
   },
   {
+    caption: "HORAS Y FACTURACIÓN",
+    items: [
+      {
+        page: "bolsas",
+        label: "Bolsas de horas",
+        icon: "▥",
+        internalOnly: true,
+      },
+      { page: "liquidacion", label: "Liquidación", icon: "▧" },
+    ],
+  },
+  {
     caption: "ADMINISTRACIÓN",
     items: [
       { page: "empresas", label: "Empresas", icon: "▦", internalOnly: true },
@@ -34,12 +46,19 @@ export const pageTitles: Record<Page, string> = {
   inicio: "Inicio",
   tickets: "Tickets",
   horas: "Mis horas",
+  bolsas: "Bolsas de horas",
+  liquidacion: "Liquidación",
   empresas: "Empresas",
   usuarios: "Usuarios",
   perfil: "Mi perfil",
 };
 
-export const internalOnlyPages: Page[] = ["horas", "empresas", "usuarios"];
+export const internalOnlyPages: Page[] = [
+  "horas",
+  "bolsas",
+  "empresas",
+  "usuarios",
+];
 
 function visibleGroups(user: User) {
   return groups

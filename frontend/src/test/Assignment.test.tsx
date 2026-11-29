@@ -39,6 +39,7 @@ describe("Asignación de tickets", () => {
             },
           };
         else if (url.endsWith("/dashboard")) body = emptyDashboard;
+        else if (url.endsWith("/bags")) body = [];
         else if (url.endsWith("/tickets/summary"))
           body = { total: 1, open: 1, inProgress: 0, resolved: 0 };
         else if (url.endsWith("/users/agents"))

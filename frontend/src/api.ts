@@ -53,6 +53,7 @@ export async function request<T>(
 export async function downloadReport(
   path: string,
   token: string,
+  filename = "tickets.xlsx",
 ): Promise<void> {
   let response: Response;
   try {
@@ -85,7 +86,7 @@ export async function downloadReport(
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "tickets.xlsx";
+  link.download = filename;
   document.body.append(link);
   try {
     link.click();

@@ -16,6 +16,9 @@ import org.thymeleaf.context.Context;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
+import pe.edu.utp.tickets.bags.BagAlert;
+import pe.edu.utp.tickets.bags.HourBagRepository;
+import pe.edu.utp.tickets.bags.HourBagService;
 import pe.edu.utp.tickets.report.ReportLabels;
 import pe.edu.utp.tickets.ticket.CommentRepository;
 import pe.edu.utp.tickets.ticket.Ticket;
@@ -38,6 +41,7 @@ import pe.edu.utp.tickets.ticket.TicketRepository;
 public class NotificationPlanner {
 
     static final String TEMPLATE = "mail/ticket-notification";
+    static final String BAG_TEMPLATE = "mail/bag-alert";
 
     private static final Logger log = LoggerFactory.getLogger(NotificationPlanner.class);
 
@@ -47,6 +51,8 @@ public class NotificationPlanner {
     private final ITemplateEngine templates;
     private final MailSettings settings;
     private final CommentRepository comments;
+    private final HourBagRepository bags;
+    private final HourBagService bagService;
 
     public NotificationPlanner(
             TicketRepository tickets,
@@ -54,7 +60,9 @@ public class NotificationPlanner {
             NotificationRepository notifications,
             ITemplateEngine templates,
             MailSettings settings,
-            CommentRepository comments
+            CommentRepository comments,
+            HourBagRepository bags,
+            HourBagService bagService
     ) {
         this.tickets = tickets;
         this.users = users;
@@ -62,6 +70,68 @@ public class NotificationPlanner {
         this.templates = templates;
         this.settings = settings;
         this.comments = comments;
+        this.bags = bags;
+        this.bagService = bagService;
+    }
+
+    /**
+     * 80 % / 100 % of a bag: the company's active client users and the internal team are told, with
+     * the figures as they are now.
+     */
+    @Transactional
+    public List<Long> prepareBagAlert(BagAlert alert) {
+        var bag = bags.findById(alert.bagId()).orElse(null);
+        if (bag == null) {
+            return List.of();
+        }
+        var usage = bagService.allocation(bag);
+        String company = bag.getCompany().getName();
+        String used = hours(usage.consumedMinutes()) + " de " + hours(bag.getMinutes());
+        String subject = alert.threshold() >= 100
+                ? "Bolsa de horas agotada: " + company
+                : "Bolsa de horas al 80 %: " + company;
+        String text = alert.threshold() >= 100
+                ? "Se usaron todas las horas de la bolsa (" + used + "). Las horas adicionales se registran como excedente."
+                : "Se usó el " + Math.round(usage.usage(bag.getMinutes()) * 100) + " % de la bolsa (" + used
+                        + "). Quedan " + hours(usage.remainingMinutes()) + ".";
+
+        var recipients = new java.util.LinkedHashMap<Long, AppUser>();
+        users.findByRoleAndActiveTrueOrderByName(Role.CLIENTE).stream()
+                .filter(u -> u.getCompany() != null && u.getCompany().getId().equals(bag.getCompany().getId()))
+                .forEach(u -> recipients.put(u.getId(), u));
+        users.findByRoleAndActiveTrueOrderByName(Role.INTERNO).forEach(u -> recipients.put(u.getId(), u));
+
+        var status = settings.enabled() ? NotificationStatus.PENDIENTE : NotificationStatus.OMITIDO;
+        var pending = new ArrayList<Long>();
+        for (AppUser user : recipients.values()) {
+            var context = new Context();
+            context.setVariable("recipientName", user.getName());
+            context.setVariable("headline", subject);
+            context.setVariable("text", text);
+            context.setVariable("bagName", bag.getName());
+            context.setVariable("company", company);
+            context.setVariable("purchased", hours(bag.getMinutes()));
+            context.setVariable("consumed", hours(usage.consumedMinutes()));
+            context.setVariable("remaining", hours(usage.remainingMinutes()));
+            context.setVariable("overflow", hours(usage.overflowMinutes()));
+            context.setVariable("period", bag.getStartsOn() + " al " + bag.getEndsOn());
+            context.setVariable("link", baseUrl() + "/#/bolsas");
+            var saved = notifications.save(Notification.aboutBag(bag, user, "BAG_" + alert.threshold(), subject,
+                    templates.process(BAG_TEMPLATE, context), status));
+            if (status == NotificationStatus.PENDIENTE) {
+                pending.add(saved.getId());
+            }
+        }
+        return pending;
+    }
+
+    private String baseUrl() {
+        return settings.baseUrl() == null ? "" : settings.baseUrl().replaceAll("/+$", "");
+    }
+
+    private static String hours(long minutes) {
+        return new java.math.BigDecimal(minutes).divide(java.math.BigDecimal.valueOf(60), 2,
+                java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + " h";
     }
 
     /** @return ids of the notifications that must be sent now (none when mail is disabled) */

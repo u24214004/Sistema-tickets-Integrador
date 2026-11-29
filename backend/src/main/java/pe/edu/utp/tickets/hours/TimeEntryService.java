@@ -16,6 +16,7 @@ import pe.edu.utp.tickets.api.ApiException;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
+import pe.edu.utp.tickets.bags.HourBagService;
 import pe.edu.utp.tickets.ticket.EventRepository;
 import pe.edu.utp.tickets.ticket.Ticket;
 import pe.edu.utp.tickets.ticket.TicketEvent;
@@ -43,13 +44,15 @@ public class TimeEntryService {
     private final TicketService tickets;
     private final UserRepository users;
     private final EventRepository events;
+    private final HourBagService bags;
 
     public TimeEntryService(TimeEntryRepository entries, TicketService tickets, UserRepository users,
-                            EventRepository events) {
+                            EventRepository events, HourBagService bags) {
         this.entries = entries;
         this.tickets = tickets;
         this.users = users;
         this.events = events;
+        this.bags = bags;
     }
 
     public TimeEntryDtos.TicketHours forTicket(AppUser actor, long ticketId) {
@@ -73,6 +76,7 @@ public class TimeEntryService {
         var entry = entries.save(new TimeEntry(ticket, consultant, actor, request.workDate(), request.minutes(),
                 request.description(), request.billable()));
         record(ticket, actor, TicketEvent.HOURS_LOGGED, entry);
+        bags.hoursChanged(ticket.getCompany().getId(), List.of(entry.getWorkDate()));
         log.info("Horas registradas ticket_id={} consultor_id={} minutos={} actor_id={}",
                 ticket.getId(), consultant.getId(), entry.getMinutes(), actor.getId());
         return view(actor, entry);
@@ -82,8 +86,11 @@ public class TimeEntryService {
     public TimeEntryDtos.EntryView update(AppUser actor, long entryId, TimeEntryDtos.EntryRequest request) {
         TimeEntry entry = editable(actor, entryId);
         validate(entry.getConsultant(), request, entry.getId());
+        LocalDate previousDay = entry.getWorkDate();
         entry.update(request.workDate(), request.minutes(), request.description(), request.billable());
         record(entry.getTicket(), actor, TicketEvent.HOURS_CORRECTED, entry);
+        // The day may have moved to another bag: both are re-evaluated.
+        bags.hoursChanged(entry.getTicket().getCompany().getId(), List.of(previousDay, entry.getWorkDate()));
         log.info("Horas corregidas id={} minutos={} actor_id={}", entryId, entry.getMinutes(), actor.getId());
         return view(actor, entry);
     }
@@ -93,6 +100,7 @@ public class TimeEntryService {
         TimeEntry entry = editable(actor, entryId);
         record(entry.getTicket(), actor, TicketEvent.HOURS_DELETED, entry);
         entries.delete(entry);
+        bags.hoursChanged(entry.getTicket().getCompany().getId(), List.of(entry.getWorkDate()));
         log.info("Horas eliminadas id={} actor_id={}", entryId, actor.getId());
     }
 

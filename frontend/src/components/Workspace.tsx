@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { useRoute } from "../router";
 import type { Session } from "../types";
+import BagsPage from "./BagsPage";
 import CompaniesPage from "./CompaniesPage";
 import HomePage from "./HomePage";
 import MyHoursPage from "./MyHoursPage";
 import ProfilePage from "./ProfilePage";
+import SettlementPage from "./SettlementPage";
 import TicketsPage from "./TicketsPage";
 import UsersPage from "./UsersPage";
 import {
@@ -51,6 +53,10 @@ export default function Workspace({
           <TicketsPage {...props} route={route} />
         ) : route.page === "horas" ? (
           <MyHoursPage {...props} />
+        ) : route.page === "bolsas" ? (
+          <BagsPage {...props} />
+        ) : route.page === "liquidacion" ? (
+          <SettlementPage {...props} />
         ) : route.page === "empresas" ? (
           <CompaniesPage {...props} />
         ) : route.page === "usuarios" ? (
