@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import App from "../App";
+import { emptyDashboard } from "./fixtures";
 
 const ticket = {
   id: 9,
@@ -36,6 +37,7 @@ describe("Asignación de tickets", () => {
               companyId: null,
             },
           };
+        else if (url.endsWith("/dashboard")) body = emptyDashboard;
         else if (url.endsWith("/tickets/summary"))
           body = { total: 1, open: 1, inProgress: 0, resolved: 0 };
         else if (url.endsWith("/users/agents"))
@@ -66,6 +68,9 @@ describe("Asignación de tickets", () => {
     await user.type(screen.getByLabelText("Contraseña"), "Demo2026!");
     await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 
+    await user.click(
+      await screen.findByRole("link", { name: /Tickets de soporte/ }),
+    );
     expect(await screen.findByLabelText("Responsable")).toBeVisible();
     await user.click(
       await screen.findByRole("button", { name: /TC-2026-00009/ }),

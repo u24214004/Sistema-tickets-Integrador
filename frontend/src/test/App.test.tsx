@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import App from "../App";
+import { emptyDashboard } from "./fixtures";
 
 describe("Acceso a la mesa de servicio", () => {
   it("solicita credenciales antes de mostrar tickets", () => {
@@ -93,6 +94,7 @@ describe("Acceso a la mesa de servicio", () => {
               companyId: 1,
             },
           };
+        else if (url.endsWith("/dashboard")) body = emptyDashboard;
         else if (url.endsWith("/tickets/summary"))
           body = { total: 0, open: 0, inProgress: 0, resolved: 0 };
         else if (init?.method === "POST") body = ticket;
@@ -108,6 +110,9 @@ describe("Acceso a la mesa de servicio", () => {
     );
     await user.type(screen.getByLabelText("Contraseña"), "Demo2026!");
     await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+    await user.click(
+      await screen.findByRole("link", { name: /Tickets de soporte/ }),
+    );
     await user.click(
       await screen.findByRole("button", { name: "Nuevo ticket" }),
     );

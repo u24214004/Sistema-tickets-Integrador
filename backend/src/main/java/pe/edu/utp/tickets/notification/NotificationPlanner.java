@@ -153,8 +153,14 @@ public class NotificationPlanner {
         context.setVariable("severity", ReportLabels.severity(ticket.getSeverity()));
         context.setVariable("status", ReportLabels.status(ticket.getStatus()));
         context.setVariable("assignee", ticket.getAssignee() == null ? "Sin asignar" : ticket.getAssignee().getName());
-        context.setVariable("link", settings.baseUrl());
+        context.setVariable("link", ticketLink(ticket));
         return templates.process(TEMPLATE, context);
+    }
+
+    /** Opens the ticket detail directly (the frontend routes with the URL hash). */
+    String ticketLink(Ticket ticket) {
+        String base = settings.baseUrl() == null ? "" : settings.baseUrl().replaceAll("/+$", "");
+        return base + "/#/tickets/" + ticket.getId();
     }
 
     record Message(AppUser recipient, String subject, String headline, String text) {}

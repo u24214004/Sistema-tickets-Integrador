@@ -140,7 +140,7 @@ class NotificationPlannerTest {
             assertThat(context.getVariable("code")).isEqualTo(ticket.getCode());
             assertThat(context.getVariable("severity")).isEqualTo("Alta");
             assertThat(context.getVariable("assignee")).isEqualTo("Sin asignar");
-            assertThat(context.getVariable("link")).isEqualTo("http://localhost:5173");
+            assertThat(context.getVariable("link")).isEqualTo("http://localhost:5173/#/tickets/7");
             return "<html></html>";
         });
 
