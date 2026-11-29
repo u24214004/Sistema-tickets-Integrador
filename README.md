@@ -1,14 +1,15 @@
 # TechConsulting Perú · Sistema de tickets
 
-Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gestión inicial de tickets del alcance recortado. Las funciones de horas, bolsas, SLA y liquidación se desarrollarán en la siguiente etapa.
+Proyecto del curso Integrador I, UTP. Mesa de servicio para TechConsulting Perú: tickets, conversación, asignación, historial, correos, registro de horas y administración. Las bolsas de horas y la liquidación mensual son la siguiente etapa; el SLA quedó fuera del alcance.
 
 ## Funciones disponibles
 
 - Login real con BCrypt y JWT de una hora.
-- Navegación con menú lateral (Inicio, Tickets, Empresas, Usuarios y Mi perfil) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
+- Navegación con menú lateral (Inicio, Tickets, Mis horas, Empresas, Usuarios y Mi perfil) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
 - Panel de inicio con indicadores, gráficos y actividad reciente, limitado a lo que cada rol puede ver.
 - Conversación en cada ticket entre cliente y equipo, con notas internas que el cliente nunca ve.
 - Administración de empresas y usuarios para el equipo interno, y página Mi perfil para cambiar la contraseña.
+- Registro de horas por ticket (en tramos de 15 minutos), página **Mis horas** con la semana del consultor y horas del mes en el panel.
 - Dos roles: INTERNO (administrador/consultor) y CLIENTE.
 - Creación, listado paginado, filtros, detalle y edición de tickets.
 - Cambio de estado reservado al equipo INTERNO; el cliente puede corregir asunto, descripción y severidad de sus tickets.
@@ -139,6 +140,24 @@ Después de iniciar sesión se abre **Inicio** (`#/inicio`). Todo sale de `GET /
 Los indicadores y las barras son enlaces: llevan a la bandeja ya filtrada (por ejemplo, "Sin asignar" abre `#/tickets?assignee=none`). Cada gráfico tiene **Ver tabla**, y sus valores también aparecen al pasar el mouse o con el teclado. El tiempo promedio de resolución mide, para los tickets resueltos, desde la creación hasta el último cambio a `RESUELTO` registrado en el historial.
 
 Los gráficos no usan librerías: son componentes propios (`charts.tsx`) con un solo tono de verde, validado por contraste y saturación sobre fondo blanco. El enlace de los correos abre directamente el ticket (`APP_BASE_URL/#/tickets/{id}`).
+
+## Registro de horas
+
+El consultor registra el trabajo de cada ticket en la pestaña **Horas** del detalle: fecha, horas, descripción y si es facturable al cliente. La bandeja muestra el total de horas por ticket, el panel de inicio las horas del mes, y **Mis horas** (`#/horas`, solo equipo) la semana de trabajo de cada consultor, día por día y con enlace a cada ticket.
+
+| Endpoint | Quién | Descripción |
+| --- | --- | --- |
+| `GET /api/tickets/{id}/time-entries` | Todos (cliente: solo su empresa) | Registros del ticket con total y horas facturables |
+| `POST /api/tickets/{id}/time-entries` | INTERNO | `{"workDate":"2026-11-28","minutes":90,"description":"...","billable":true}`; `consultantId` opcional para registrar a nombre de otro consultor |
+| `PUT /api/time-entries/{id}`, `DELETE /api/time-entries/{id}` | Autor del registro | Corregir o eliminar |
+| `GET /api/time-entries/mine?from=&to=` | INTERNO | Registros propios en un rango de hasta 31 días |
+
+Reglas (tabla `time_entries`, migración `V7__time_entries.sql`):
+
+- Tramos de 15 minutos, como máximo 12 horas por consultor y día, y nunca en fechas futuras.
+- **Solo el mes en curso está abierto** (hora de Lima). Los meses anteriores no aceptan registros ni cambios, para que la liquidación de un mes cerrado no cambie después.
+- Cada consultor corrige o elimina solo los registros que hizo o que se registraron a su nombre. El cliente los ve, pero no puede modificarlos.
+- Registrar, corregir o eliminar horas queda en el historial del ticket (`HORAS_REGISTRADAS`, `HORAS_CORREGIDAS`, `HORAS_ELIMINADAS`), con las horas y, si corresponde, el consultor.
 
 ## Empresas, usuarios y perfil
 

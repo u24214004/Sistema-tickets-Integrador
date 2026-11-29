@@ -89,7 +89,8 @@ public final class TicketDtos {
             TicketStatus status,
             Instant createdAt,
             Long assigneeId,
-            String assigneeName
+            String assigneeName,
+            int loggedMinutes
     ) {
         public static View of(Ticket t) {
             return new View(
@@ -104,7 +105,8 @@ public final class TicketDtos {
                     t.getStatus(),
                     t.getCreatedAt(),
                     t.getAssignee() == null ? null : t.getAssignee().getId(),
-                    t.getAssignee() == null ? null : t.getAssignee().getName()
+                    t.getAssignee() == null ? null : t.getAssignee().getName(),
+                    t.getLoggedMinutes()
             );
         }
     }

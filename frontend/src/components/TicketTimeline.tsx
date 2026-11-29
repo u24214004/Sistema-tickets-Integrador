@@ -35,6 +35,12 @@ export function describeEvent(event: TicketEvent): string {
         .filter(Boolean);
       return fields.length ? `Editó ${fields.join(", ")}` : "Editó el ticket";
     }
+    case "HORAS_REGISTRADAS":
+      return `Registró ${event.detail ?? "horas"}`;
+    case "HORAS_CORREGIDAS":
+      return `Corrigió un registro de horas (${event.detail ?? ""})`;
+    case "HORAS_ELIMINADAS":
+      return `Eliminó un registro de ${event.detail ?? "horas"}`;
     case "COMENTARIO":
       return "Comentó en la conversación";
     case "ASIGNACION":

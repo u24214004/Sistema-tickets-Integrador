@@ -24,6 +24,9 @@ public class TicketEvent {
     public static final String ASSIGNED = "ASIGNACION";
     /** Only public comments are recorded: internal notes must not show up in the client's history. */
     public static final String COMMENTED = "COMENTARIO";
+    public static final String HOURS_LOGGED = "HORAS_REGISTRADAS";
+    public static final String HOURS_CORRECTED = "HORAS_CORREGIDAS";
+    public static final String HOURS_DELETED = "HORAS_ELIMINADAS";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,6 +70,11 @@ public class TicketEvent {
 
     public static TicketEvent assigned(Ticket ticket, AppUser actor, AppUser assignee) {
         return new TicketEvent(ticket, actor, ASSIGNED, assignee == null ? "Sin asignar" : assignee.getName());
+    }
+
+    /** @param detail hours (and consultant when someone else did the work), e.g. "1.5 h · Lucía Ramos" */
+    public static TicketEvent hours(Ticket ticket, AppUser actor, String action, String detail) {
+        return new TicketEvent(ticket, actor, action, detail);
     }
 
     public static TicketEvent commented(Ticket ticket, AppUser actor) {

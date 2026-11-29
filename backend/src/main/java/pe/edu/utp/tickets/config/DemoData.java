@@ -11,6 +11,8 @@ import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
 import pe.edu.utp.tickets.company.CompanyRepository;
+import pe.edu.utp.tickets.hours.TimeEntryDtos;
+import pe.edu.utp.tickets.hours.TimeEntryService;
 import pe.edu.utp.tickets.ticket.Severity;
 import pe.edu.utp.tickets.ticket.TicketDtos;
 import pe.edu.utp.tickets.ticket.TicketService;
@@ -23,6 +25,7 @@ public class DemoData implements CommandLineRunner {
     private final UserRepository users;
     private final TicketService tickets;
     private final PasswordEncoder passwords;
+    private final TimeEntryService hours;
     private final String extraEmail;
 
     public DemoData(
@@ -30,12 +33,14 @@ public class DemoData implements CommandLineRunner {
             UserRepository users,
             TicketService tickets,
             PasswordEncoder passwords,
+            TimeEntryService hours,
             @Value("${app.demo.extra-email:}") String extraEmail
     ) {
         this.companies = companies;
         this.users = users;
         this.tickets = tickets;
         this.passwords = passwords;
+        this.hours = hours;
         this.extraEmail = extraEmail == null ? "" : extraEmail.trim();
     }
 
@@ -82,5 +87,14 @@ public class DemoData implements CommandLineRunner {
         ));
 
         tickets.assign(team, invoice.id(), new TicketDtos.AssignRequest(consultant.getId()));
+
+        // Today's work, so the hours tab, "Mis horas" and the home page show real numbers.
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"));
+        hours.log(consultant, invoice.id(), new TimeEntryDtos.EntryRequest(today, 90,
+                "Revisión del error de contabilización y del periodo contable", true, null));
+        hours.log(consultant, invoice.id(), new TimeEntryDtos.EntryRequest(today, 45,
+                "Reapertura del periodo y prueba con el usuario", true, null));
+        hours.log(team, invoice.id(), new TimeEntryDtos.EntryRequest(today, 30,
+                "Coordinación interna del caso", false, null));
     }
 }

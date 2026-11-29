@@ -178,6 +178,11 @@ public class TicketService {
         return TicketDtos.CommentView.of(comment);
     }
 
+    /** The ticket if the actor may see it; 404 otherwise (also for other companies, to not reveal it exists). */
+    public Ticket requireVisible(AppUser actor, long id) {
+        return visibleTicket(actor, id);
+    }
+
     private Ticket visibleTicket(AppUser actor, long id) {
         Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
         if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {

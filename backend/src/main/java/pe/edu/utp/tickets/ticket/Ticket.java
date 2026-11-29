@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.apache.commons.lang3.StringUtils;
+import org.hibernate.annotations.Formula;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.company.Company;
 
@@ -54,6 +55,9 @@ public class Ticket {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Formula("(select coalesce(sum(te.minutes), 0) from time_entries te where te.ticket_id = id)")
+    private int loggedMinutes;
 
     protected Ticket() {
     }
@@ -111,6 +115,10 @@ public class Ticket {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public int getLoggedMinutes() {
+        return loggedMinutes;
     }
 
     public void update(Company company, String title, String description, Severity severity, TicketStatus status) {
