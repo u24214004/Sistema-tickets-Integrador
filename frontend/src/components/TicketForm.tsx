@@ -197,7 +197,12 @@ export default function TicketForm({
             </option>
           ))}
         </select>
-        {isEdit ? (
+        {isEdit && session.user.role !== "INTERNO" ? (
+          <div className="company-context">
+            Estado · {statusLabels[status]} (lo actualiza el equipo de soporte)
+          </div>
+        ) : null}
+        {isEdit && session.user.role === "INTERNO" ? (
           <>
             <label htmlFor="status">Estado</label>
             <select

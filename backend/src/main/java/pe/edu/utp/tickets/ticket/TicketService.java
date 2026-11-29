@@ -7,6 +7,7 @@ import java.util.Objects;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -16,8 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.tickets.api.ApiException;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
+import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
 import pe.edu.utp.tickets.company.CompanyRepository;
+import pe.edu.utp.tickets.notification.TicketActivity;
 
 @Service
 @Transactional(readOnly = true)
@@ -28,11 +31,24 @@ public class TicketService {
     private final TicketRepository tickets;
     private final CompanyRepository companies;
     private final EventRepository events;
+    private final UserRepository users;
+    private final ApplicationEventPublisher activity;
+    private final CommentRepository comments;
 
-    public TicketService(TicketRepository tickets, CompanyRepository companies, EventRepository events) {
+    public TicketService(
+            TicketRepository tickets,
+            CompanyRepository companies,
+            EventRepository events,
+            UserRepository users,
+            ApplicationEventPublisher activity,
+            CommentRepository comments
+    ) {
         this.tickets = tickets;
         this.companies = companies;
         this.events = events;
+        this.users = users;
+        this.activity = activity;
+        this.comments = comments;
     }
 
     @Transactional
@@ -54,7 +70,8 @@ public class TicketService {
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Empresa no disponible"));
 
         Ticket ticket = tickets.save(new Ticket(company, actor, request.title(), request.description(), request.severity()));
-        events.save(new TicketEvent(ticket, actor));
+        events.save(TicketEvent.created(ticket, actor));
+        activity.publishEvent(TicketActivity.created(ticket.getId(), actor.getId()));
 
         log.info("Ticket creado id={} empresa_id={} actor_id={}", ticket.getId(), companyId, actor.getId());
         return TicketDtos.View.of(ticket);
@@ -66,6 +83,10 @@ public class TicketService {
 
         if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
             throw notFound();
+        }
+
+        if (actor.getRole() == Role.CLIENTE && request.status() != ticket.getStatus()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede cambiar el estado");
         }
 
         Long companyId = request.companyId() != null ? request.companyId() : ticket.getCompany().getId();
@@ -85,27 +106,109 @@ public class TicketService {
                     .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Empresa no disponible"));
         }
 
+        var before = new Snapshot(ticket);
         ticket.update(company, request.title(), request.description(), request.severity(), request.status());
+        recordChanges(actor, ticket, before);
         log.info("Ticket actualizado id={} empresa_id={} actor_id={} status={}", ticket.getId(), company.getId(), actor.getId(), request.status());
 
         return TicketDtos.View.of(ticket);
     }
 
-    public TicketDtos.View detail(AppUser actor, long id) {
+    @Transactional
+    public TicketDtos.View assign(AppUser actor, long id, TicketDtos.AssignRequest request) {
+        if (actor.getRole() != Role.INTERNO) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede asignar tickets");
+        }
         Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
-        if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
-            throw notFound();
+
+        AppUser assignee = null;
+        if (request.assigneeId() != null) {
+            assignee = users.findById(request.assigneeId())
+                    .filter(u -> u.getRole() == Role.INTERNO && u.isActive())
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.BAD_REQUEST, "El responsable debe ser un usuario activo del equipo interno"));
+        }
+
+        Long previousId = ticket.getAssignee() == null ? null : ticket.getAssignee().getId();
+        Long newId = assignee == null ? null : assignee.getId();
+        if (!Objects.equals(previousId, newId)) {
+            ticket.assignTo(assignee);
+            events.save(TicketEvent.assigned(ticket, actor, assignee));
+            activity.publishEvent(TicketActivity.assigned(ticket.getId(), actor.getId()));
+            log.info("Ticket asignado id={} responsable_id={} actor_id={}", ticket.getId(), newId, actor.getId());
         }
         return TicketDtos.View.of(ticket);
     }
 
+    public TicketDtos.View detail(AppUser actor, long id) {
+        return TicketDtos.View.of(visibleTicket(actor, id));
+    }
+
+    /** Chronological history of a ticket, with the same visibility rules as its detail. */
+    public List<TicketDtos.EventView> history(AppUser actor, long id) {
+        Ticket ticket = visibleTicket(actor, id);
+        return events.findByTicketIdOrderByOccurredAtAscIdAsc(ticket.getId())
+                .stream()
+                .map(TicketDtos.EventView::of)
+                .toList();
+    }
+
+    /** Conversation of a ticket; clients never receive internal notes. */
+    public List<TicketDtos.CommentView> comments(AppUser actor, long id) {
+        Ticket ticket = visibleTicket(actor, id);
+        var list = actor.getRole() == Role.CLIENTE
+                ? comments.findByTicketIdAndInternalFalseOrderByCreatedAtAscIdAsc(ticket.getId())
+                : comments.findByTicketIdOrderByCreatedAtAscIdAsc(ticket.getId());
+        return list.stream().map(TicketDtos.CommentView::of).toList();
+    }
+
+    @Transactional
+    public TicketDtos.CommentView addComment(AppUser actor, long id, TicketDtos.CommentRequest request) {
+        Ticket ticket = visibleTicket(actor, id);
+        if (request.internal() && actor.getRole() != Role.INTERNO) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede escribir notas internas");
+        }
+        var comment = comments.save(new TicketComment(ticket, actor, request.body(), request.internal()));
+        if (!comment.isInternal()) {
+            events.save(TicketEvent.commented(ticket, actor));
+        }
+        activity.publishEvent(TicketActivity.commented(ticket.getId(), actor.getId(), comment.getId()));
+        log.info("Comentario agregado ticket_id={} actor_id={} interno={}", ticket.getId(), actor.getId(),
+                comment.isInternal());
+        return TicketDtos.CommentView.of(comment);
+    }
+
+    /** The ticket if the actor may see it; 404 otherwise (also for other companies, to not reveal it exists). */
+    public Ticket requireVisible(AppUser actor, long id) {
+        return visibleTicket(actor, id);
+    }
+
+    private Ticket visibleTicket(AppUser actor, long id) {
+        Ticket ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
+        if (actor.getRole() == Role.CLIENTE && !Objects.equals(actor.getCompany().getId(), ticket.getCompany().getId())) {
+            throw notFound();
+        }
+        return ticket;
+    }
+
     public TicketDtos.PageView list(AppUser actor, int page, int size, TicketStatus status, Severity severity) {
+        return list(actor, page, size, status, severity, null);
+    }
+
+    /**
+     * @param assignee {@code "me"} for tickets assigned to the actor, {@code "none"} for unassigned
+     *                 tickets, or {@code null} for no filter.
+     */
+    public TicketDtos.PageView list(
+            AppUser actor, int page, int size, TicketStatus status, Severity severity, String assignee
+    ) {
         if (page < 0 || size < 1 || size > 50) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Paginación inválida");
         }
 
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        return TicketDtos.PageView.of(tickets.findAll(scope(actor, status, severity), pageable));
+        var spec = scope(actor, status, severity).and(assigneeFilter(actor, assignee));
+        return TicketDtos.PageView.of(tickets.findAll(spec, pageable));
     }
 
     public List<TicketDtos.View> reportRows(AppUser actor, TicketStatus status, Severity severity, int limit) {
@@ -145,6 +248,39 @@ public class TicketService {
             }
             return cb.and(filters.toArray(Predicate[]::new));
         };
+    }
+
+    private static Specification<Ticket> assigneeFilter(AppUser actor, String assignee) {
+        if (assignee == null || assignee.isBlank()) {
+            return (root, query, cb) -> cb.conjunction();
+        }
+        return switch (assignee) {
+            case "me" -> (root, query, cb) -> cb.equal(root.get("assignee").get("id"), actor.getId());
+            case "none" -> (root, query, cb) -> cb.isNull(root.get("assignee"));
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "Filtro de responsable inválido");
+        };
+    }
+
+    private void recordChanges(AppUser actor, Ticket ticket, Snapshot before) {
+        if (before.status() != ticket.getStatus()) {
+            events.save(TicketEvent.statusChanged(ticket, actor, before.status(), ticket.getStatus()));
+            activity.publishEvent(TicketActivity.statusChanged(ticket.getId(), actor.getId(), before.status()));
+        }
+
+        var fields = new ArrayList<String>();
+        if (!Objects.equals(before.companyId(), ticket.getCompany().getId())) fields.add("empresa");
+        if (!Objects.equals(before.title(), ticket.getTitle())) fields.add("asunto");
+        if (!Objects.equals(before.description(), ticket.getDescription())) fields.add("descripcion");
+        if (before.severity() != ticket.getSeverity()) fields.add("severidad");
+        if (!fields.isEmpty()) {
+            events.save(TicketEvent.edited(ticket, actor, fields));
+        }
+    }
+
+    private record Snapshot(Long companyId, String title, String description, Severity severity, TicketStatus status) {
+        Snapshot(Ticket t) {
+            this(t.getCompany().getId(), t.getTitle(), t.getDescription(), t.getSeverity(), t.getStatus());
+        }
     }
 
     private static ApiException notFound() {

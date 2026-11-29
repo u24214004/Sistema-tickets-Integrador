@@ -1,5 +1,7 @@
 package pe.edu.utp.tickets.ticket;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,9 +37,10 @@ public class TicketController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) TicketStatus status,
-            @RequestParam(required = false) Severity severity
+            @RequestParam(required = false) Severity severity,
+            @RequestParam(required = false) String assignee
     ) {
-        return tickets.list(current.resolve(jwt), page, size, status, severity);
+        return tickets.list(current.resolve(jwt), page, size, status, severity, assignee);
     }
 
     @GetMapping("/summary")
@@ -51,6 +54,33 @@ public class TicketController {
             @PathVariable long id
     ) {
         return tickets.detail(current.resolve(jwt), id);
+    }
+
+    @GetMapping("/{id}/events")
+    public List<TicketDtos.EventView> history(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
+        return tickets.history(current.resolve(jwt), id);
+    }
+
+    @GetMapping("/{id}/comments")
+    public List<TicketDtos.CommentView> comments(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
+        return tickets.comments(current.resolve(jwt), id);
+    }
+
+    @PostMapping("/{id}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public TicketDtos.CommentView addComment(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id,
+            @Valid @RequestBody TicketDtos.CommentRequest request
+    ) {
+        return tickets.addComment(current.resolve(jwt), id, request);
     }
 
     @PostMapping
@@ -71,5 +101,15 @@ public class TicketController {
             @Valid @RequestBody TicketDtos.UpdateRequest request
     ) {
         return tickets.update(current.resolve(jwt), id, request);
+    }
+
+    @PutMapping("/{id}/assignee")
+    @Transactional
+    public TicketDtos.View assign(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id,
+            @Valid @RequestBody TicketDtos.AssignRequest request
+    ) {
+        return tickets.assign(current.resolve(jwt), id, request);
     }
 }

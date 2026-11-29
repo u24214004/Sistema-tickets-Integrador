@@ -17,6 +17,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.UserRepository;
+import pe.edu.utp.tickets.hours.TimeEntryRepository;
+import pe.edu.utp.tickets.notification.NotificationRepository;
+import pe.edu.utp.tickets.ticket.CommentRepository;
 import pe.edu.utp.tickets.ticket.EventRepository;
 import pe.edu.utp.tickets.ticket.Severity;
 import pe.edu.utp.tickets.ticket.TicketDtos;
@@ -54,8 +57,20 @@ class TicketReportApiTest {
     @Autowired
     private EventRepository eventRepository;
 
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private CommentRepository commentRepository;
+
+    @Autowired
+    private TimeEntryRepository timeEntryRepository;
+
     @BeforeEach
     void prepareKnownTicketsWithinRollbackTransaction() {
+        notificationRepository.deleteAllInBatch();
+        commentRepository.deleteAllInBatch();
+        timeEntryRepository.deleteAllInBatch();
         eventRepository.deleteAllInBatch();
         ticketRepository.deleteAllInBatch();
 
@@ -69,7 +84,7 @@ class TicketReportApiTest {
 
     private MockHttpServletRequestBuilder request(String email) {
         AppUser actor = users.findByEmail(email).orElseThrow();
-        return get(ENDPOINT).with(jwt().jwt(token -> token.subject(actor.getId().toString())));
+        return get(ENDPOINT).with(jwt().jwt(token -> token.subject(actor.getId().toString()).claim("role", actor.getRole().name())));
     }
 
     private XSSFWorkbook readReport(MockHttpServletRequestBuilder request) throws Exception {

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import App from "../App";
+import { emptyDashboard } from "./fixtures";
 
 describe("Acceso a la mesa de servicio", () => {
   it("solicita credenciales antes de mostrar tickets", () => {
@@ -39,6 +40,29 @@ describe("Acceso a la mesa de servicio", () => {
       screen.queryByRole("button", { name: "Nuevo ticket" }),
     ).not.toBeInTheDocument();
   });
+  it("indica revisar el backend cuando el proxy responde sin JSON", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => {
+          throw new SyntaxError("Unexpected end of JSON input");
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(
+      screen.getByLabelText("Correo electrónico"),
+      "equipo@demo.local",
+    );
+    await user.type(screen.getByLabelText("Contraseña"), "Demo2026!");
+    await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Verifica que el backend esté iniciado",
+    );
+  });
   it("permite crear un ticket después de autenticarse", async () => {
     const ticket = {
       id: 9,
@@ -48,6 +72,9 @@ describe("Acceso a la mesa de servicio", () => {
       companyId: 1,
       companyName: "Andina",
       requesterName: "Cliente Demo",
+      assigneeId: null,
+      assigneeName: null,
+      loggedMinutes: 0,
       severity: "ALTA",
       status: "ABIERTO",
       createdAt: "2026-10-13T15:00:00Z",
@@ -68,6 +95,8 @@ describe("Acceso a la mesa de servicio", () => {
               companyId: 1,
             },
           };
+        else if (url.endsWith("/dashboard")) body = emptyDashboard;
+        else if (url.endsWith("/bags")) body = [];
         else if (url.endsWith("/tickets/summary"))
           body = { total: 0, open: 0, inProgress: 0, resolved: 0 };
         else if (init?.method === "POST") body = ticket;
@@ -83,6 +112,9 @@ describe("Acceso a la mesa de servicio", () => {
     );
     await user.type(screen.getByLabelText("Contraseña"), "Demo2026!");
     await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+    await user.click(
+      await screen.findByRole("link", { name: /Tickets de soporte/ }),
+    );
     await user.click(
       await screen.findByRole("button", { name: "Nuevo ticket" }),
     );

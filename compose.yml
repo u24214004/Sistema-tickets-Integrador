@@ -14,5 +14,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  mailpit:
+    # Local SMTP server that keeps e-mails in a web inbox; nothing leaves the machine.
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 volumes:
   tickets_data:

@@ -5,6 +5,7 @@ import {
   type TicketPage,
   type Ticket,
 } from "../types";
+import { formatHours } from "../hours";
 export default function TicketTable({
   data,
   pending,
@@ -47,6 +48,8 @@ export default function TicketTable({
               <th>Empresa</th>
               <th>Severidad</th>
               <th>Estado</th>
+              <th>Responsable</th>
+              <th className="numeric">Horas</th>
               <th>Registro</th>
             </tr>
           </thead>
@@ -71,6 +74,16 @@ export default function TicketTable({
                 <td>
                   <span className="status-dot" />
                   {statusLabels[ticket.status]}
+                </td>
+                <td>
+                  {ticket.assigneeName ?? (
+                    <span className="muted">Sin asignar</span>
+                  )}
+                </td>
+                <td className="numeric">
+                  {ticket.loggedMinutes
+                    ? formatHours(ticket.loggedMinutes)
+                    : "—"}
                 </td>
                 <td className="date-cell">{formatDate(ticket.createdAt)}</td>
               </tr>

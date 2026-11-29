@@ -49,6 +49,34 @@ public final class TicketDtos {
             Long companyId
     ) {}
 
+    public record CommentRequest(
+            @NotBlank(message = "Escribe un comentario")
+            @Size(max = 4000, message = "El comentario admite hasta 4000 caracteres")
+            String body,
+
+            boolean internal
+    ) {}
+
+    public record CommentView(
+            Long id,
+            String body,
+            boolean internal,
+            Long authorId,
+            String authorName,
+            String authorRole,
+            Instant createdAt
+    ) {
+        public static CommentView of(TicketComment c) {
+            return new CommentView(c.getId(), c.getBody(), c.isInternal(), c.getAuthor().getId(),
+                    c.getAuthor().getName(), c.getAuthor().getRole().name(), c.getCreatedAt());
+        }
+    }
+
+    public record AssignRequest(
+            @Positive
+            Long assigneeId
+    ) {}
+
     public record View(
             Long id,
             String code,
@@ -59,7 +87,10 @@ public final class TicketDtos {
             String requesterName,
             Severity severity,
             TicketStatus status,
-            Instant createdAt
+            Instant createdAt,
+            Long assigneeId,
+            String assigneeName,
+            int loggedMinutes
     ) {
         public static View of(Ticket t) {
             return new View(
@@ -72,8 +103,23 @@ public final class TicketDtos {
                     t.getRequester().getName(),
                     t.getSeverity(),
                     t.getStatus(),
-                    t.getCreatedAt()
+                    t.getCreatedAt(),
+                    t.getAssignee() == null ? null : t.getAssignee().getId(),
+                    t.getAssignee() == null ? null : t.getAssignee().getName(),
+                    t.getLoggedMinutes()
             );
+        }
+    }
+
+    public record EventView(
+            Long id,
+            String action,
+            String detail,
+            String actorName,
+            Instant occurredAt
+    ) {
+        public static EventView of(TicketEvent e) {
+            return new EventView(e.getId(), e.getAction(), e.getDetail(), e.getActor().getName(), e.getOccurredAt());
         }
     }
 
