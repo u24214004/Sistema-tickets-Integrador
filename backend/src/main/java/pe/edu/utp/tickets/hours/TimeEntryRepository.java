@@ -17,6 +17,13 @@ public interface TimeEntryRepository extends JpaRepository<TimeEntry, Long> {
     List<TimeEntry> findByConsultantIdAndWorkDateBetweenOrderByWorkDateAscIdAsc(
             Long consultantId, LocalDate from, LocalDate to);
 
+    /** Entries on the tickets of a company between two days (both included), in the order work happened. */
+    @EntityGraph(attributePaths = {"ticket", "consultant"})
+    @Query("select e from TimeEntry e where e.ticket.company.id = :company and e.workDate between :from and :to"
+            + " order by e.workDate, e.id")
+    List<TimeEntry> forCompany(@Param("company") Long companyId, @Param("from") LocalDate from,
+                               @Param("to") LocalDate to);
+
     /** Minutes a consultant already has on a day, leaving out the entry being edited (or none: -1). */
     @Query("select coalesce(sum(e.minutes), 0) from TimeEntry e"
             + " where e.consultant.id = :consultant and e.workDate = :day and e.id <> :exclude")

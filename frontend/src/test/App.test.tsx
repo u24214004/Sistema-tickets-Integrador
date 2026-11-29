@@ -96,6 +96,7 @@ describe("Acceso a la mesa de servicio", () => {
             },
           };
         else if (url.endsWith("/dashboard")) body = emptyDashboard;
+        else if (url.endsWith("/bags")) body = [];
         else if (url.endsWith("/tickets/summary"))
           body = { total: 0, open: 0, inProgress: 0, resolved: 0 };
         else if (init?.method === "POST") body = ticket;

@@ -9,4 +9,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findTop50ByStatusAndAttemptsLessThanOrderByIdAsc(NotificationStatus status, int attempts);
 
     List<Notification> findByTicketIdOrderByIdAsc(Long ticketId);
+
+    List<Notification> findByBagIdOrderByIdAsc(Long bagId);
 }

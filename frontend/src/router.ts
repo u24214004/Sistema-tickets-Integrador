@@ -9,6 +9,8 @@ export type Page =
   | "inicio"
   | "tickets"
   | "horas"
+  | "bolsas"
+  | "liquidacion"
   | "empresas"
   | "usuarios"
   | "perfil";
@@ -33,6 +35,8 @@ export function parseRoute(hash: string): Route {
   }
   if (
     section === "horas" ||
+    section === "bolsas" ||
+    section === "liquidacion" ||
     section === "empresas" ||
     section === "usuarios" ||
     section === "perfil"
