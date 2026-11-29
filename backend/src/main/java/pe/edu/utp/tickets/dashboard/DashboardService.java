@@ -65,7 +65,8 @@ public class DashboardService {
                 internal ? unassignedOpen() : null,
                 internal ? workload() : List.of(),
                 internal ? openByCompany() : List.of(),
-                recentActivity(actor)
+                recentActivity(actor),
+                minutesThisMonth(actor)
         );
     }
 
@@ -154,6 +155,14 @@ public class DashboardService {
                 .stream()
                 .map(row -> new DashboardView.NamedCount((Long) row[0], (String) row[1], (Long) row[2]))
                 .toList();
+    }
+
+    /** Hours logged this calendar month (Lima) on the tickets the actor can see. */
+    private long minutesThisMonth(AppUser actor) {
+        var query = scoped(actor, "select coalesce(sum(e.minutes), 0) from TimeEntry e join e.ticket t"
+                + " where e.workDate >= :from", "", Long.class);
+        query.setParameter("from", LocalDate.now(LIMA).withDayOfMonth(1));
+        return query.getSingleResult();
     }
 
     private List<DashboardView.Activity> recentActivity(AppUser actor) {

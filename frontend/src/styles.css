@@ -1301,6 +1301,126 @@ a.kpi:hover {
     grid-column: auto;
   }
 }
+/* ---- Hours ---- */
+.hours-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.hours-summary div {
+  background: #f4f7f2;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+.hours-summary span {
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+.hours-summary strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.hours-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.hours-list li + li {
+  border-top: 1px solid var(--border);
+}
+.hours-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 2px;
+}
+.hours-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.hours-description {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.hours-form {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.hours-form h4 {
+  font-size: 12px;
+  margin: 0;
+}
+.hours-fields {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: 10px;
+}
+.week-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kpi-value.week-range {
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.week-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.week-days > li {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+}
+.week-days > li:first-child {
+  border-top: none;
+}
+.week-days > li.today {
+  background: #fafcf8;
+}
+.week-day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.week-day-head strong {
+  text-transform: capitalize;
+}
+.week-day-total {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.week-days ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.week-days ul a {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 12px;
+}
+.week-days ul a:hover,
+.week-days ul a:focus-visible {
+  background: #f4f7f2;
+}
+
 /* ---- Administration and profile ---- */
 .sr-only {
   position: absolute;

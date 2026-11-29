@@ -52,6 +52,7 @@ export default function TicketsPage({
   const [editing, setEditing] = useState<Ticket | null>(null);
   const [detail, setDetail] = useState<Ticket | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [detailVersion, setDetailVersion] = useState(0);
 
   // Filters arriving in the URL (links from the home page) replace the current ones.
   const query = route.params.toString();
@@ -120,7 +121,7 @@ export default function TicketsPage({
     return () => {
       active = false;
     };
-  }, [route.ticketId, session.token, onExpired]);
+  }, [route.ticketId, session.token, onExpired, detailVersion]);
 
   const saved = useCallback((ticket: Ticket, isEdit: boolean) => {
     setCreating(false);
@@ -293,6 +294,11 @@ export default function TicketsPage({
           onExpired={onExpired}
           onClose={() => navigate("/tickets")}
           onEdit={(ticket) => setEditing(ticket)}
+          onHoursChanged={() => {
+            // New totals for the hours tab label and the inbox column.
+            setDetailVersion((value) => value + 1);
+            setRefresh((value) => value + 1);
+          }}
         />
       ) : null}
     </main>

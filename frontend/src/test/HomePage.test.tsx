@@ -166,6 +166,7 @@ describe("Bandeja enlazada", () => {
       requesterName: "Valeria",
       assigneeId: null,
       assigneeName: null,
+      loggedMinutes: 0,
       severity: "ALTA",
       status: "ABIERTO",
       createdAt: "2026-11-28T15:00:00Z",

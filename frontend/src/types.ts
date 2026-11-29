@@ -26,6 +26,25 @@ export interface Ticket {
   createdAt: string;
   assigneeId: number | null;
   assigneeName: string | null;
+  loggedMinutes: number;
+}
+export interface TimeEntry {
+  id: number;
+  ticketId: number;
+  ticketCode: string;
+  ticketTitle: string;
+  consultantId: number;
+  consultantName: string;
+  workDate: string;
+  minutes: number;
+  description: string;
+  billable: boolean;
+  editable: boolean;
+}
+export interface TicketHours {
+  entries: TimeEntry[];
+  totalMinutes: number;
+  billableMinutes: number;
 }
 export interface TicketEvent {
   id: number;
@@ -100,6 +119,7 @@ export interface DashboardData {
   workload: NamedCount[];
   openByCompany: NamedCount[];
   recentActivity: DashboardActivity[];
+  minutesThisMonth: number;
 }
 export interface TicketPage {
   content: Ticket[];

@@ -13,6 +13,7 @@ const ticket: Ticket = {
   requesterName: "Cliente Demo",
   assigneeId: 5,
   assigneeName: "Lucía Ramos",
+  loggedMinutes: 0,
   severity: "ALTA",
   status: "EN_PROCESO",
   createdAt: "2026-10-13T15:00:00Z",
