@@ -1,0 +1,27 @@
+# Blueprint de Render: un servicio web Docker. La base de datos vive en Neon.
+# Los valores con sync: false se piden en el panel de Render al crear el Blueprint.
+services:
+  - type: web
+    name: tickets
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_BASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MAIL_ENABLED
+        value: "false"
+      # true solo en el primer despliegue para crear las cuentas demo (si no hay usuarios).
+      - key: APP_DEMO_ENABLED
+        value: "false"
