@@ -11,6 +11,7 @@ import {
 } from "../types";
 import { ChartCard, ColumnChart, HBarChart, type BarRow } from "./charts";
 import { describeEvent } from "./TicketTimeline";
+import { formatHours } from "../hours";
 
 const tickets = (n: number) => `${n} ${n === 1 ? "ticket" : "tickets"}`;
 const dayFormat = new Intl.DateTimeFormat("es-PE", {
@@ -132,6 +133,16 @@ export default function HomePage({
               value={count(data.byStatus, "RESUELTO")}
               hint={`De ${tickets(data.total)} en total`}
               href="#/tickets?status=RESUELTO"
+            />
+            <Kpi
+              label="Horas este mes"
+              value={formatHours(data.minutesThisMonth)}
+              hint={
+                internal
+                  ? "Registradas por el equipo"
+                  : "Dedicadas a tus solicitudes"
+              }
+              href={internal ? "#/horas" : undefined}
             />
             <Kpi
               label="Tiempo promedio de resolución"

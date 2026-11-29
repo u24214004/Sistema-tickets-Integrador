@@ -14,6 +14,7 @@ const ticket = {
   requesterName: "Cliente Demo",
   assigneeId: null as number | null,
   assigneeName: null as string | null,
+  loggedMinutes: 0,
   severity: "ALTA",
   status: "ABIERTO",
   createdAt: "2026-10-13T15:00:00Z",

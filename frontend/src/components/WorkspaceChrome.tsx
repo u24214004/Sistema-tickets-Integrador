@@ -14,6 +14,7 @@ const groups: { caption: string; items: NavItem[] }[] = [
     items: [
       { page: "inicio", label: "Inicio", icon: "◫" },
       { page: "tickets", label: "Tickets de soporte", icon: "▤" },
+      { page: "horas", label: "Mis horas", icon: "◷", internalOnly: true },
     ],
   },
   {
@@ -32,12 +33,13 @@ const groups: { caption: string; items: NavItem[] }[] = [
 export const pageTitles: Record<Page, string> = {
   inicio: "Inicio",
   tickets: "Tickets",
+  horas: "Mis horas",
   empresas: "Empresas",
   usuarios: "Usuarios",
   perfil: "Mi perfil",
 };
 
-export const internalOnlyPages: Page[] = ["empresas", "usuarios"];
+export const internalOnlyPages: Page[] = ["horas", "empresas", "usuarios"];
 
 function visibleGroups(user: User) {
   return groups

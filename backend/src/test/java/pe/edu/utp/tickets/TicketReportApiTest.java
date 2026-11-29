@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.UserRepository;
+import pe.edu.utp.tickets.hours.TimeEntryRepository;
 import pe.edu.utp.tickets.notification.NotificationRepository;
 import pe.edu.utp.tickets.ticket.CommentRepository;
 import pe.edu.utp.tickets.ticket.EventRepository;
@@ -62,10 +63,14 @@ class TicketReportApiTest {
     @Autowired
     private CommentRepository commentRepository;
 
+    @Autowired
+    private TimeEntryRepository timeEntryRepository;
+
     @BeforeEach
     void prepareKnownTicketsWithinRollbackTransaction() {
         notificationRepository.deleteAllInBatch();
         commentRepository.deleteAllInBatch();
+        timeEntryRepository.deleteAllInBatch();
         eventRepository.deleteAllInBatch();
         ticketRepository.deleteAllInBatch();
 

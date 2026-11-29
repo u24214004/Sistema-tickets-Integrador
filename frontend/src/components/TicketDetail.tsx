@@ -8,8 +8,10 @@ import {
   type Session,
   type Ticket,
 } from "../types";
+import { formatHours } from "../hours";
 import Modal from "./Modal";
 import TicketComments from "./TicketComments";
+import TicketHoursPanel from "./TicketHoursPanel";
 import TicketTimeline from "./TicketTimeline";
 export default function TicketDetail({
   ticket,
@@ -18,6 +20,7 @@ export default function TicketDetail({
   onEdit,
   onAssigned,
   onExpired,
+  onHoursChanged,
 }: {
   ticket: Ticket;
   session: Session;
@@ -25,12 +28,23 @@ export default function TicketDetail({
   onEdit: (ticket: Ticket) => void;
   onAssigned: (ticket: Ticket) => void;
   onExpired: () => void;
+  onHoursChanged?: () => void;
 }) {
   const internal = session.user.role === "INTERNO";
   const [agents, setAgents] = useState<Agent[]>([]);
   const [assigning, setAssigning] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"conversation" | "history">("conversation");
+  const [tab, setTab] = useState<"conversation" | "hours" | "history">(
+    "conversation",
+  );
+  const tabs: [typeof tab, string][] = [
+    ["conversation", "Conversación"],
+    [
+      "hours",
+      `Horas${ticket.loggedMinutes ? ` · ${formatHours(ticket.loggedMinutes)}` : ""}`,
+    ],
+    ["history", "Historial"],
+  ];
   useEffect(() => {
     if (!internal) return;
     let active = true;
@@ -129,38 +143,38 @@ export default function TicketDetail({
           </div>
         </dl>
         <div className="detail-tabs" role="tablist" aria-label="Seguimiento">
-          <button
-            type="button"
-            role="tab"
-            id={`tab-conversation-${ticket.id}`}
-            aria-selected={tab === "conversation"}
-            aria-controls={`panel-${ticket.id}`}
-            onClick={() => setTab("conversation")}
-          >
-            Conversación
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id={`tab-history-${ticket.id}`}
-            aria-selected={tab === "history"}
-            aria-controls={`panel-${ticket.id}`}
-            onClick={() => setTab("history")}
-          >
-            Historial
-          </button>
+          {tabs.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              id={`tab-${key}-${ticket.id}`}
+              aria-selected={tab === key}
+              aria-controls={`panel-${ticket.id}`}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <div
           className="detail-tabpanel"
           role="tabpanel"
           id={`panel-${ticket.id}`}
-          aria-labelledby={`tab-${tab === "conversation" ? "conversation" : "history"}-${ticket.id}`}
+          aria-labelledby={`tab-${tab}-${ticket.id}`}
         >
           {tab === "conversation" ? (
             <TicketComments
               ticket={ticket}
               session={session}
               onExpired={onExpired}
+            />
+          ) : tab === "hours" ? (
+            <TicketHoursPanel
+              ticket={ticket}
+              session={session}
+              onExpired={onExpired}
+              onChanged={onHoursChanged}
             />
           ) : (
             <TicketTimeline

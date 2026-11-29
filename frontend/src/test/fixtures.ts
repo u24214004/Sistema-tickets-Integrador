@@ -25,4 +25,5 @@ export const emptyDashboard: DashboardData = {
   workload: [],
   openByCompany: [],
   recentActivity: [],
+  minutesThisMonth: 0,
 };

@@ -3,6 +3,7 @@ import { useRoute } from "../router";
 import type { Session } from "../types";
 import CompaniesPage from "./CompaniesPage";
 import HomePage from "./HomePage";
+import MyHoursPage from "./MyHoursPage";
 import ProfilePage from "./ProfilePage";
 import TicketsPage from "./TicketsPage";
 import UsersPage from "./UsersPage";
@@ -48,6 +49,8 @@ export default function Workspace({
           </main>
         ) : route.page === "tickets" ? (
           <TicketsPage {...props} route={route} />
+        ) : route.page === "horas" ? (
+          <MyHoursPage {...props} />
         ) : route.page === "empresas" ? (
           <CompaniesPage {...props} />
         ) : route.page === "usuarios" ? (

@@ -20,7 +20,8 @@ public record DashboardView(
         Long unassignedOpen,
         List<NamedCount> workload,
         List<NamedCount> openByCompany,
-        List<Activity> recentActivity
+        List<Activity> recentActivity,
+        long minutesThisMonth
 ) {
 
     /** @param key enum name, e.g. ABIERTO or CRITICA */

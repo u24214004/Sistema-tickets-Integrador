@@ -74,6 +74,7 @@ describe("Acceso a la mesa de servicio", () => {
       requesterName: "Cliente Demo",
       assigneeId: null,
       assigneeName: null,
+      loggedMinutes: 0,
       severity: "ALTA",
       status: "ABIERTO",
       createdAt: "2026-10-13T15:00:00Z",
