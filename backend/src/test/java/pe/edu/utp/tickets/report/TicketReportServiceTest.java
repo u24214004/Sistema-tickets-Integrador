@@ -48,7 +48,7 @@ class TicketReportServiceTest {
     private final AppUser client = user(10L, Role.CLIENTE, acme);
     private final AppUser agent = user(20L, Role.INTERNO, null);
     private final TicketDtos.View row = new TicketDtos.View(1L, "TC-2026-00001", "Asunto", "Detalle",
-            1L, "Acme SAC", "Cliente", Severity.ALTA, TicketStatus.ABIERTO, Instant.now(), null, null, 0, null, null);
+            1L, "Acme SAC", "Cliente", Severity.ALTA, TicketStatus.ABIERTO, Instant.now(), null, null, 0, null, null, null, null);
 
     @BeforeEach
     void setUp() {

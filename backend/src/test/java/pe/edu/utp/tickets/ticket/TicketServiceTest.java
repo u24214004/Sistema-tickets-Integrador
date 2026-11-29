@@ -380,8 +380,8 @@ class TicketServiceTest {
 
     @Test
     void summaryCountsTotalAndEachStatus() {
-        // Given
-        when(tickets.count(any(Specification.class))).thenReturn(6L, 3L, 2L, 1L);
+        // Given: total, abiertos, en proceso, resueltos y cerrados (confirmados por el cliente)
+        when(tickets.count(any(Specification.class))).thenReturn(6L, 3L, 2L, 1L, 0L);
 
         // When
         var summary = service.summary(client);

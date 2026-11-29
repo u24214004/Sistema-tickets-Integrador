@@ -142,9 +142,9 @@ export default function TicketsPage({
     );
     setRefresh((value) => value + 1);
   }, []);
-  const cancelled = useCallback((ticket: Ticket) => {
+  const changed = useCallback((ticket: Ticket, message: string) => {
     setDetail(ticket);
-    setNotice(`Ticket ${ticket.code} cancelado.`);
+    setNotice(message);
     setRefresh((value) => value + 1);
   }, []);
   return (
@@ -296,7 +296,7 @@ export default function TicketsPage({
           ticket={detail}
           session={session}
           onAssigned={assigned}
-          onCancelled={cancelled}
+          onChanged={changed}
           onExpired={onExpired}
           onClose={() => navigate("/tickets")}
           onEdit={(ticket) => setEditing(ticket)}

@@ -64,7 +64,7 @@ function renderDetail(
       onClose={() => {}}
       onEdit={() => {}}
       onAssigned={() => {}}
-      onCancelled={onCancelled}
+      onChanged={onCancelled}
       onExpired={() => {}}
     />,
   );
@@ -105,7 +105,10 @@ describe("Cancelación de tickets", () => {
 
     expect(cancelCalls(fetchMock)).toHaveLength(1);
     expect(cancelCalls(fetchMock)[0][1]).toMatchObject({ method: "POST" });
-    expect(onCancelled).toHaveBeenCalledWith(cancelledTicket);
+    expect(onCancelled).toHaveBeenCalledWith(
+      cancelledTicket,
+      "Ticket TC-2026-00009 cancelado.",
+    );
   });
 
   it("un ticket cancelado no se puede editar ni volver a cancelar", () => {

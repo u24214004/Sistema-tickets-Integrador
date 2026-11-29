@@ -1636,6 +1636,64 @@ tr.inactive td {
 .secondary.danger-text:hover:not(:disabled) {
   background: #fbeeee;
 }
+.status-badge.status-CERRADO {
+  background: #e3ece4;
+  color: #375d3c;
+}
+.resolution-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #f0f3e8;
+  color: #606d4e;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.resolution-banner p {
+  margin: 0;
+}
+/* Deliberately smaller than the main actions and kept away from them to avoid misclicks. */
+.secondary.small-button {
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.confirm-dialog {
+  max-width: 440px;
+}
+.confirm-body {
+  padding: 20px 26px 24px;
+}
+.confirm-body p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #52605a;
+}
+.confirm-body label {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.confirm-body textarea {
+  width: 100%;
+}
+.confirm-body .modal-actions {
+  margin-top: 18px;
+  padding-top: 16px;
+}
+@media (max-width: 560px) {
+  .resolution-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 .status-badge.status-CANCELADO {
   background: #f1eeee;
   color: #8a5a5a;

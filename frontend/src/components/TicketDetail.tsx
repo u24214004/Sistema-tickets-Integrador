@@ -9,6 +9,7 @@ import {
   type Ticket,
 } from "../types";
 import { formatHours } from "../hours";
+import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import TicketComments from "./TicketComments";
 import TicketHoursPanel from "./TicketHoursPanel";
@@ -19,7 +20,7 @@ export default function TicketDetail({
   onClose,
   onEdit,
   onAssigned,
-  onCancelled,
+  onChanged,
   onExpired,
   onHoursChanged,
 }: {
@@ -28,15 +29,23 @@ export default function TicketDetail({
   onClose: () => void;
   onEdit: (ticket: Ticket) => void;
   onAssigned: (ticket: Ticket) => void;
-  onCancelled?: (ticket: Ticket) => void;
+  /** The ticket changed status from the detail (cancelled, closed or reopened). */
+  onChanged?: (ticket: Ticket, notice: string) => void;
   onExpired: () => void;
   onHoursChanged?: () => void;
 }) {
   const internal = session.user.role === "INTERNO";
   const cancelled = ticket.status === "CANCELADO";
+  const closed = ticket.status === "CERRADO";
+  const final = cancelled || closed;
+  const awaitingConfirmation = !internal && ticket.status === "RESUELTO";
   const [agents, setAgents] = useState<Agent[]>([]);
   const [assigning, setAssigning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [dialog, setDialog] = useState<"close" | "reopen" | null>(null);
+  const [reason, setReason] = useState("");
+  const [dialogPending, setDialogPending] = useState(false);
+  const [dialogError, setDialogError] = useState("");
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"conversation" | "hours" | "history">(
     "conversation",
@@ -94,13 +103,46 @@ export default function TicketDetail({
         session.token,
         { method: "POST" },
       );
-      (onCancelled ?? onAssigned)(updated);
+      if (onChanged) onChanged(updated, `Ticket ${updated.code} cancelado.`);
+      else onAssigned(updated);
     } catch (failure) {
       const problem = failure as ApiError;
       if (problem.status === 401) onExpired();
       else setError(problem.message);
     } finally {
       setCancelling(false);
+    }
+  };
+  const openDialog = (kind: "close" | "reopen") => {
+    setReason("");
+    setDialogError("");
+    setDialog(kind);
+  };
+  const submitDialog = async () => {
+    if (!dialog) return;
+    setDialogError("");
+    setDialogPending(true);
+    try {
+      const updated = await request<Ticket>(
+        `/tickets/${ticket.id}/${dialog}`,
+        session.token,
+        dialog === "close"
+          ? { method: "POST" }
+          : { method: "POST", body: JSON.stringify({ reason: reason.trim() }) },
+      );
+      setDialog(null);
+      const notice =
+        dialog === "close"
+          ? `Ticket ${updated.code} cerrado. ¡Gracias por confirmar!`
+          : `Ticket ${updated.code} reabierto. El equipo revisará tu comentario.`;
+      if (onChanged) onChanged(updated, notice);
+      else onAssigned(updated);
+    } catch (failure) {
+      const problem = failure as ApiError;
+      if (problem.status === 401) onExpired();
+      else setDialogError(problem.message);
+    } finally {
+      setDialogPending(false);
     }
   };
   return (
@@ -111,11 +153,27 @@ export default function TicketDetail({
             {severityLabels[ticket.severity]}
           </span>
           <span
-            className={`badge status-badge${cancelled ? " status-CANCELADO" : ""}`}
+            className={`badge status-badge${final ? ` status-${ticket.status}` : ""}`}
           >
             {statusLabels[ticket.status]}
           </span>
         </div>
+        {awaitingConfirmation ? (
+          <section className="resolution-banner" aria-label="Solución">
+            <p>
+              El equipo marcó este ticket como resuelto. Si el problema quedó
+              solucionado, ciérralo con «Cerrar ticket» al final de esta
+              ventana.
+            </p>
+            <button
+              type="button"
+              className="secondary small-button"
+              onClick={() => openDialog("reopen")}
+            >
+              ¿Sigue fallando?
+            </button>
+          </section>
+        ) : null}
         <h3>{ticket.title}</h3>
         <p className="detail-description">{ticket.description}</p>
         <dl>
@@ -130,7 +188,7 @@ export default function TicketDetail({
           <div>
             <dt>Responsable</dt>
             <dd>
-              {internal && !cancelled ? (
+              {internal && !final ? (
                 <span className="assignee-control">
                   <select
                     aria-label="Responsable"
@@ -160,7 +218,7 @@ export default function TicketDetail({
                 </span>
               ) : (
                 (ticket.assigneeName ??
-                (cancelled ? "Sin asignar" : "Pendiente de asignación"))
+                (final ? "Sin asignar" : "Pendiente de asignación"))
               )}
             </dd>
           </div>
@@ -176,6 +234,15 @@ export default function TicketDetail({
                 {ticket.cancelledAt
                   ? ` · ${formatDate(ticket.cancelledAt)}`
                   : ""}
+              </dd>
+            </div>
+          ) : null}
+          {closed ? (
+            <div>
+              <dt>Cerrado</dt>
+              <dd>
+                Solución confirmada por {ticket.closedByName ?? "el cliente"}
+                {ticket.closedAt ? ` · ${formatDate(ticket.closedAt)}` : ""}
               </dd>
             </div>
           ) : null}
@@ -231,7 +298,7 @@ export default function TicketDetail({
           <button className="secondary" onClick={onClose}>
             Volver a la bandeja
           </button>
-          {internal && !cancelled ? (
+          {internal && !final ? (
             <button
               className="secondary danger-text"
               disabled={cancelling}
@@ -240,13 +307,56 @@ export default function TicketDetail({
               {cancelling ? "Cancelando…" : "Cancelar ticket"}
             </button>
           ) : null}
-          {!cancelled ? (
-            <button className="primary" onClick={() => onEdit(ticket)}>
+          {!final ? (
+            <button
+              className={awaitingConfirmation ? "secondary" : "primary"}
+              onClick={() => onEdit(ticket)}
+            >
               Editar
+            </button>
+          ) : null}
+          {awaitingConfirmation ? (
+            <button className="primary" onClick={() => openDialog("close")}>
+              Cerrar ticket
             </button>
           ) : null}
         </div>
       </div>
+      {dialog === "close" ? (
+        <ConfirmDialog
+          title="Cerrar ticket"
+          message="¿Confirmas que el problema quedó solucionado? Una vez cerrado, el ticket no se podrá volver a abrir."
+          confirmLabel="Sí, cerrar ticket"
+          pending={dialogPending}
+          error={dialogError}
+          onConfirm={submitDialog}
+          onCancel={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog === "reopen" ? (
+        <ConfirmDialog
+          title="El problema sigue"
+          message="El ticket volverá a «En proceso» y el equipo recibirá tu comentario en la conversación."
+          confirmLabel="Reabrir ticket"
+          pending={dialogPending}
+          error={dialogError}
+          canConfirm={reason.trim().length > 0}
+          onConfirm={submitDialog}
+          onCancel={() => setDialog(null)}
+        >
+          <label htmlFor={`reopen-reason-${ticket.id}`}>
+            ¿Qué sigue fallando?
+          </label>
+          <textarea
+            id={`reopen-reason-${ticket.id}`}
+            rows={4}
+            maxLength={4000}
+            value={reason}
+            disabled={dialogPending}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </ConfirmDialog>
+      ) : null}
     </Modal>
   );
 }

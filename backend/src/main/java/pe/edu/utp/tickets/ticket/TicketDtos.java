@@ -72,6 +72,12 @@ public final class TicketDtos {
         }
     }
 
+    public record ReopenRequest(
+            @NotBlank(message = "Cuéntanos qué sigue fallando")
+            @Size(max = 4000, message = "El detalle admite hasta 4000 caracteres")
+            String reason
+    ) {}
+
     public record AssignRequest(
             @Positive
             Long assigneeId
@@ -92,7 +98,9 @@ public final class TicketDtos {
             String assigneeName,
             int loggedMinutes,
             String cancelledByName,
-            Instant cancelledAt
+            Instant cancelledAt,
+            String closedByName,
+            Instant closedAt
     ) {
         public static View of(Ticket t) {
             return new View(
@@ -110,7 +118,9 @@ public final class TicketDtos {
                     t.getAssignee() == null ? null : t.getAssignee().getName(),
                     t.getLoggedMinutes(),
                     t.getCancelledBy() == null ? null : t.getCancelledBy().getName(),
-                    t.getCancelledAt()
+                    t.getCancelledAt(),
+                    t.getClosedBy() == null ? null : t.getClosedBy().getName(),
+                    t.getClosedAt()
             );
         }
     }

@@ -4,7 +4,8 @@ export type TicketStatus =
   | "EN_PROCESO"
   | "EN_ESPERA"
   | "RESUELTO"
-  | "CANCELADO";
+  | "CANCELADO"
+  | "CERRADO";
 export interface User {
   id: number;
   name: string;
@@ -34,6 +35,8 @@ export interface Ticket {
   loggedMinutes: number;
   cancelledByName?: string | null;
   cancelledAt?: string | null;
+  closedByName?: string | null;
+  closedAt?: string | null;
 }
 export interface TimeEntry {
   id: number;
@@ -220,8 +223,12 @@ export const statusLabels: Record<TicketStatus, string> = {
   EN_ESPERA: "En espera",
   RESUELTO: "Resuelto",
   CANCELADO: "Cancelado",
+  CERRADO: "Cerrado",
 };
-/** CANCELADO is final and only set through the cancel action, never from the edit form. */
+/**
+ * CANCELADO and CERRADO are final and only set through their own actions (cancel, and the
+ * client's confirmation), never from the edit form.
+ */
 export const editableStatuses: TicketStatus[] = [
   "ABIERTO",
   "EN_PROCESO",

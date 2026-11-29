@@ -112,6 +112,25 @@ public class TicketController {
         return tickets.cancel(current.resolve(jwt), id);
     }
 
+    @PostMapping("/{id}/close")
+    @Transactional
+    public TicketDtos.View close(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
+        return tickets.close(current.resolve(jwt), id);
+    }
+
+    @PostMapping("/{id}/reopen")
+    @Transactional
+    public TicketDtos.View reopen(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id,
+            @Valid @RequestBody TicketDtos.ReopenRequest request
+    ) {
+        return tickets.reopen(current.resolve(jwt), id, request);
+    }
+
     @PutMapping("/{id}/assignee")
     @Transactional
     public TicketDtos.View assign(
