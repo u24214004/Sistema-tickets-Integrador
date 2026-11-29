@@ -124,9 +124,9 @@ public class TicketService {
         AppUser assignee = null;
         if (request.assigneeId() != null) {
             assignee = users.findById(request.assigneeId())
-                    .filter(u -> u.getRole() == Role.INTERNO)
+                    .filter(u -> u.getRole() == Role.INTERNO && u.isActive())
                     .orElseThrow(() -> new ApiException(
-                            HttpStatus.BAD_REQUEST, "El responsable debe ser un usuario del equipo interno"));
+                            HttpStatus.BAD_REQUEST, "El responsable debe ser un usuario activo del equipo interno"));
         }
 
         Long previousId = ticket.getAssignee() == null ? null : ticket.getAssignee().getId();

@@ -40,4 +40,9 @@ public class Company {
     public String getName() {
         return name;
     }
+
+    public void update(String ruc, String name) {
+        this.ruc = ruc;
+        this.name = name;
+    }
 }

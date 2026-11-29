@@ -54,13 +54,11 @@ describe("Conversación del ticket", () => {
   it("muestra los mensajes y marca las notas internas", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => existing,
-        }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => existing,
+      }),
     );
     render(
       <TicketComments

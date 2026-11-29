@@ -58,7 +58,7 @@ class NotificationPlannerTest {
         ticket = new Ticket(acme, client, "VPN caída", "Sin acceso", Severity.ALTA);
         ReflectionTestUtils.setField(ticket, "id", 7L);
         lenient().when(tickets.findById(7L)).thenReturn(Optional.of(ticket));
-        lenient().when(users.findByRoleOrderByName(Role.INTERNO)).thenReturn(List.of(lead, consultant));
+        lenient().when(users.findByRoleAndActiveTrueOrderByName(Role.INTERNO)).thenReturn(List.of(lead, consultant));
         lenient().when(templates.process(anyString(), any(IContext.class))).thenReturn("<html></html>");
         lenient().when(notifications.save(any(Notification.class))).thenAnswer(call -> {
             Notification n = call.getArgument(0);
