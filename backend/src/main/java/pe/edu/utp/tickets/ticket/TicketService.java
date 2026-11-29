@@ -33,19 +33,22 @@ public class TicketService {
     private final EventRepository events;
     private final UserRepository users;
     private final ApplicationEventPublisher activity;
+    private final CommentRepository comments;
 
     public TicketService(
             TicketRepository tickets,
             CompanyRepository companies,
             EventRepository events,
             UserRepository users,
-            ApplicationEventPublisher activity
+            ApplicationEventPublisher activity,
+            CommentRepository comments
     ) {
         this.tickets = tickets;
         this.companies = companies;
         this.events = events;
         this.users = users;
         this.activity = activity;
+        this.comments = comments;
     }
 
     @Transactional
@@ -148,6 +151,31 @@ public class TicketService {
                 .stream()
                 .map(TicketDtos.EventView::of)
                 .toList();
+    }
+
+    /** Conversation of a ticket; clients never receive internal notes. */
+    public List<TicketDtos.CommentView> comments(AppUser actor, long id) {
+        Ticket ticket = visibleTicket(actor, id);
+        var list = actor.getRole() == Role.CLIENTE
+                ? comments.findByTicketIdAndInternalFalseOrderByCreatedAtAscIdAsc(ticket.getId())
+                : comments.findByTicketIdOrderByCreatedAtAscIdAsc(ticket.getId());
+        return list.stream().map(TicketDtos.CommentView::of).toList();
+    }
+
+    @Transactional
+    public TicketDtos.CommentView addComment(AppUser actor, long id, TicketDtos.CommentRequest request) {
+        Ticket ticket = visibleTicket(actor, id);
+        if (request.internal() && actor.getRole() != Role.INTERNO) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el equipo interno puede escribir notas internas");
+        }
+        var comment = comments.save(new TicketComment(ticket, actor, request.body(), request.internal()));
+        if (!comment.isInternal()) {
+            events.save(TicketEvent.commented(ticket, actor));
+        }
+        activity.publishEvent(TicketActivity.commented(ticket.getId(), actor.getId(), comment.getId()));
+        log.info("Comentario agregado ticket_id={} actor_id={} interno={}", ticket.getId(), actor.getId(),
+                comment.isInternal());
+        return TicketDtos.CommentView.of(comment);
     }
 
     private Ticket visibleTicket(AppUser actor, long id) {

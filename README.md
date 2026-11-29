@@ -7,6 +7,7 @@ Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gest
 - Login real con BCrypt y JWT de una hora.
 - Navegación con menú lateral (Inicio y Tickets) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
 - Panel de inicio con indicadores, gráficos y actividad reciente, limitado a lo que cada rol puede ver.
+- Conversación en cada ticket entre cliente y equipo, con notas internas que el cliente nunca ve.
 - Dos roles: INTERNO (administrador/consultor) y CLIENTE.
 - Creación, listado paginado, filtros, detalle y edición de tickets.
 - Cambio de estado reservado al equipo INTERNO; el cliente puede corregir asunto, descripción y severidad de sus tickets.
@@ -138,6 +139,15 @@ Los indicadores y las barras son enlaces: llevan a la bandeja ya filtrada (por e
 
 Los gráficos no usan librerías: son componentes propios (`charts.tsx`) con un solo tono de verde, validado por contraste y saturación sobre fondo blanco. El enlace de los correos abre directamente el ticket (`APP_BASE_URL/#/tickets/{id}`).
 
+## Conversación y notas internas
+
+El detalle de cada ticket tiene dos pestañas: **Conversación** e **Historial**. En la conversación, el cliente y el equipo intercambian mensajes (`GET` y `POST /api/tickets/{id}/comments`, cuerpo `{"body": "...", "internal": false}`).
+
+- El equipo INTERNO puede marcar un mensaje como **nota interna**. La API nunca entrega esas notas a un cliente, no aparecen en su historial y no le llegan por correo.
+- Un cliente que intenta escribir una nota interna recibe `403`, y otra empresa recibe `404`, igual que con el ticket.
+- Cada mensaje público queda en el historial como `COMENTARIO` y avisa por correo a la otra parte: al solicitante y al responsable, o a todo el equipo si el ticket aún no tiene responsable. Una nota interna avisa solo al responsable, o al equipo si no hay responsable.
+- Los mensajes se guardan en `ticket_comments` (migración `V5__ticket_comments.sql`).
+
 ## Asignación e historial de tickets
 
 | Endpoint | Quién | Descripción |
@@ -158,6 +168,7 @@ Cada usuario ya tiene un correo (es su usuario de acceso), así que no hace falt
 | Ticket creado | El solicitante (confirmación) y todo el equipo INTERNO, salvo quien lo creó |
 | Estado cambiado | El solicitante y el responsable, salvo quien hizo el cambio |
 | Ticket asignado | El nuevo responsable y el solicitante, salvo quien asignó |
+| Comentario nuevo | La otra parte de la conversación; las notas internas, solo al equipo |
 
 Editar el asunto o la descripción no envía correos.
 

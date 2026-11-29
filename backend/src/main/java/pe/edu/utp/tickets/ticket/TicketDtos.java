@@ -49,6 +49,29 @@ public final class TicketDtos {
             Long companyId
     ) {}
 
+    public record CommentRequest(
+            @NotBlank(message = "Escribe un comentario")
+            @Size(max = 4000, message = "El comentario admite hasta 4000 caracteres")
+            String body,
+
+            boolean internal
+    ) {}
+
+    public record CommentView(
+            Long id,
+            String body,
+            boolean internal,
+            Long authorId,
+            String authorName,
+            String authorRole,
+            Instant createdAt
+    ) {
+        public static CommentView of(TicketComment c) {
+            return new CommentView(c.getId(), c.getBody(), c.isInternal(), c.getAuthor().getId(),
+                    c.getAuthor().getName(), c.getAuthor().getRole().name(), c.getCreatedAt());
+        }
+    }
+
     public record AssignRequest(
             @Positive
             Long assigneeId

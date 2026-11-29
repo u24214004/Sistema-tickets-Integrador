@@ -64,6 +64,25 @@ public class TicketController {
         return tickets.history(current.resolve(jwt), id);
     }
 
+    @GetMapping("/{id}/comments")
+    public List<TicketDtos.CommentView> comments(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id
+    ) {
+        return tickets.comments(current.resolve(jwt), id);
+    }
+
+    @PostMapping("/{id}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public TicketDtos.CommentView addComment(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable long id,
+            @Valid @RequestBody TicketDtos.CommentRequest request
+    ) {
+        return tickets.addComment(current.resolve(jwt), id, request);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional

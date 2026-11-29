@@ -34,6 +34,15 @@ export interface TicketEvent {
   actorName: string;
   occurredAt: string;
 }
+export interface TicketComment {
+  id: number;
+  body: string;
+  internal: boolean;
+  authorId: number;
+  authorName: string;
+  authorRole: "INTERNO" | "CLIENTE";
+  createdAt: string;
+}
 export interface Agent {
   id: number;
   name: string;

@@ -35,6 +35,8 @@ export function describeEvent(event: TicketEvent): string {
         .filter(Boolean);
       return fields.length ? `Editó ${fields.join(", ")}` : "Editó el ticket";
     }
+    case "COMENTARIO":
+      return "Comentó en la conversación";
     case "ASIGNACION":
       return !event.detail || event.detail === "Sin asignar"
         ? "Quitó el responsable"

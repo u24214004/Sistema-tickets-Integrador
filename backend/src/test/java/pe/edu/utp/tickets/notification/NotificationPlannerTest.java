@@ -22,8 +22,10 @@ import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
+import pe.edu.utp.tickets.ticket.CommentRepository;
 import pe.edu.utp.tickets.ticket.Severity;
 import pe.edu.utp.tickets.ticket.Ticket;
+import pe.edu.utp.tickets.ticket.TicketComment;
 import pe.edu.utp.tickets.ticket.TicketRepository;
 import pe.edu.utp.tickets.ticket.TicketStatus;
 
@@ -41,6 +43,9 @@ class NotificationPlannerTest {
 
     @Mock
     private ITemplateEngine templates;
+
+    @Mock
+    private CommentRepository comments;
 
     private final Company acme = company();
     private final AppUser client = user(10L, Role.CLIENTE, acme);
@@ -107,6 +112,43 @@ class NotificationPlannerTest {
     }
 
     @Test
+    void clientCommentWithoutResponsibleReachesTheWholeTeam() {
+        stubComment(50L, client, "La VPN sigue caída", false);
+
+        var messages = planner(true).messagesFor(TicketActivity.commented(7L, 10L, 50L), ticket);
+
+        assertThat(messages).extracting(m -> m.recipient().getId()).containsExactly(20L, 21L);
+        assertThat(messages.get(0).text()).isEqualTo("Usuario 10 escribió: «La VPN sigue caída»");
+    }
+
+    @Test
+    void consultantCommentReachesRequesterAndNotOtherConsultants() {
+        ticket.assignTo(consultant);
+        stubComment(51L, consultant, "Ya lo estamos revisando", false);
+
+        var messages = planner(true).messagesFor(TicketActivity.commented(7L, 21L, 51L), ticket);
+
+        assertThat(messages).extracting(m -> m.recipient().getId()).containsExactly(10L);
+    }
+
+    @Test
+    void internalNoteNeverReachesTheClient() {
+        ticket.assignTo(consultant);
+        stubComment(52L, lead, "Cliente con contrato vencido", true);
+
+        var messages = planner(true).messagesFor(TicketActivity.commented(7L, 20L, 52L), ticket);
+
+        assertThat(messages).extracting(m -> m.recipient().getId()).containsExactly(21L);
+        assertThat(messages.get(0).subject()).contains("Nota interna");
+    }
+
+    private void stubComment(long id, AppUser author, String body, boolean internal) {
+        var comment = new TicketComment(ticket, author, body, internal);
+        ReflectionTestUtils.setField(comment, "id", id);
+        when(comments.findById(id)).thenReturn(Optional.of(comment));
+    }
+
+    @Test
     void enabledMailReturnsPendingNotificationsToSend() {
         var ids = planner(true).prepare(TicketActivity.created(7L, 10L));
 
@@ -149,7 +191,7 @@ class NotificationPlannerTest {
 
     private NotificationPlanner planner(boolean enabled) {
         var settings = new MailSettings(enabled, "soporte@example.com", "", "http://localhost:5173", 3);
-        return new NotificationPlanner(tickets, users, notifications, templates, settings);
+        return new NotificationPlanner(tickets, users, notifications, templates, settings, comments);
     }
 
     private static Company company() {
