@@ -4,6 +4,7 @@ import {
   formatDate,
   severityLabels,
   statusLabels,
+  type Bag,
   type DashboardData,
   type Session,
   type Severity,
@@ -11,7 +12,8 @@ import {
 } from "../types";
 import { ChartCard, ColumnChart, HBarChart, type BarRow } from "./charts";
 import { describeEvent } from "./TicketTimeline";
-import { formatHours } from "../hours";
+import BagMeter from "./BagMeter";
+import { formatDay, formatHours } from "../hours";
 
 const tickets = (n: number) => `${n} ${n === 1 ? "ticket" : "tickets"}`;
 const dayFormat = new Intl.DateTimeFormat("es-PE", {
@@ -46,6 +48,21 @@ export default function HomePage({
   const internal = session.user.role === "INTERNO";
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
+  const [bags, setBags] = useState<Bag[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    // Bags are a side card: if they fail to load, the rest of the panel still works.
+    request<Bag[]>("/bags", session.token)
+      .then((value) => {
+        if (active) setBags(value);
+      })
+      .catch(() => {
+        if (active) setBags([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [session.token]);
   useEffect(() => {
     let active = true;
     request<DashboardData>("/dashboard", session.token)
@@ -156,6 +173,7 @@ export default function HomePage({
           </section>
 
           <div className="home-grid">
+            {!internal && bags ? <MyBagCard bags={bags} /> : null}
             <TrendCard data={data} />
             <BarsCard
               title="Por estado"
@@ -202,6 +220,7 @@ export default function HomePage({
                 empty="No hay tickets activos."
               />
             ) : null}
+            {internal && bags ? <ActiveBagsCard bags={bags} /> : null}
             <ActivityCard data={data} />
           </div>
         </>
@@ -284,6 +303,68 @@ function TrendCard({ data }: { data: DashboardData }) {
     >
       <ColumnChart points={points} unit={tickets} />
     </ChartCard>
+  );
+}
+
+function MyBagCard({ bags }: { bags: Bag[] }) {
+  const current = bags.find((bag) => bag.status === "VIGENTE");
+  return (
+    <section className="chart-card my-bag" aria-label="Mi bolsa de horas">
+      <header>
+        <div>
+          <h2>Mi bolsa de horas</h2>
+          <span className="muted">
+            {current
+              ? `${current.name} · ${formatDay(current.startsOn)} – ${formatDay(current.endsOn)}`
+              : "Sin bolsa vigente"}
+          </span>
+        </div>
+        <a className="link-button" href="#/liquidacion">
+          Ver liquidación
+        </a>
+      </header>
+      {current ? (
+        <BagMeter bag={current} />
+      ) : (
+        <p className="muted chart-empty">
+          Tu empresa no tiene una bolsa de horas vigente. Las horas facturables
+          se liquidan como excedente.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function ActiveBagsCard({ bags }: { bags: Bag[] }) {
+  const active = bags
+    .filter((bag) => bag.status === "VIGENTE")
+    .sort((a, b) => b.usagePercent - a.usagePercent);
+  return (
+    <section className="chart-card" aria-label="Bolsas vigentes">
+      <header>
+        <div>
+          <h2>Bolsas vigentes</h2>
+          <span className="muted">Las más consumidas primero</span>
+        </div>
+        <a className="link-button" href="#/bolsas">
+          Ver todas
+        </a>
+      </header>
+      {active.length ? (
+        <ul className="bag-list">
+          {active.slice(0, 5).map((bag) => (
+            <li key={bag.id}>
+              <span className="bag-list-name">
+                <strong>{bag.companyName}</strong> · {bag.name}
+              </span>
+              <BagMeter bag={bag} compact />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted chart-empty">No hay bolsas vigentes.</p>
+      )}
+    </section>
   );
 }
 

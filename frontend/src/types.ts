@@ -68,6 +68,57 @@ export interface Agent {
 }
 export type AssigneeFilter = "" | "me" | "none";
 export type Role = "INTERNO" | "CLIENTE";
+export type BagStatus = "VIGENTE" | "PROGRAMADA" | "VENCIDA";
+export const bagStatusLabels: Record<BagStatus, string> = {
+  VIGENTE: "Vigente",
+  PROGRAMADA: "Programada",
+  VENCIDA: "Vencida",
+};
+export interface Bag {
+  id: number;
+  companyId: number;
+  companyName: string;
+  name: string;
+  purchasedMinutes: number;
+  consumedMinutes: number;
+  remainingMinutes: number;
+  overflowMinutes: number;
+  usagePercent: number;
+  startsOn: string;
+  endsOn: string;
+  status: BagStatus;
+  notes: string | null;
+}
+export interface SettlementRow {
+  entryId: number;
+  workDate: string;
+  ticketCode: string;
+  ticketTitle: string;
+  consultantName: string;
+  description: string;
+  minutes: number;
+  billable: boolean;
+  bagName: string | null;
+  bagMinutes: number;
+  overflowMinutes: number;
+}
+export interface Settlement {
+  companyId: number;
+  companyName: string;
+  companyRuc: string;
+  month: string;
+  from: string;
+  to: string;
+  totals: {
+    totalMinutes: number;
+    billableMinutes: number;
+    nonBillableMinutes: number;
+    bagMinutes: number;
+    overflowMinutes: number;
+  };
+  bags: Bag[];
+  rows: SettlementRow[];
+}
 export interface CompanyAdmin {
   id: number;
   name: string;

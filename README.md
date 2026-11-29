@@ -1,15 +1,16 @@
 # TechConsulting Perú · Sistema de tickets
 
-Proyecto del curso Integrador I, UTP. Mesa de servicio para TechConsulting Perú: tickets, conversación, asignación, historial, correos, registro de horas y administración. Las bolsas de horas y la liquidación mensual son la siguiente etapa; el SLA quedó fuera del alcance.
+Proyecto del curso Integrador I, UTP. Mesa de servicio para TechConsulting Perú: tickets, conversación, asignación, historial, correos, registro de horas, bolsas de horas, liquidación mensual y administración. El SLA quedó fuera del alcance (trabajo futuro).
 
 ## Funciones disponibles
 
 - Login real con BCrypt y JWT de una hora.
-- Navegación con menú lateral (Inicio, Tickets, Mis horas, Empresas, Usuarios y Mi perfil) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
+- Navegación con menú lateral (Inicio, Tickets, Mis horas, Bolsas de horas, Liquidación, Empresas, Usuarios y Mi perfil) y rutas en la URL: `#/inicio`, `#/tickets`, `#/tickets/12` y filtros como `#/tickets?status=ABIERTO`.
 - Panel de inicio con indicadores, gráficos y actividad reciente, limitado a lo que cada rol puede ver.
 - Conversación en cada ticket entre cliente y equipo, con notas internas que el cliente nunca ve.
 - Administración de empresas y usuarios para el equipo interno, y página Mi perfil para cambiar la contraseña.
 - Registro de horas por ticket (en tramos de 15 minutos), página **Mis horas** con la semana del consultor y horas del mes en el panel.
+- Bolsas de horas por empresa con aviso por correo al 80 % y al 100 %, tarjeta **Mi bolsa** para el cliente y **liquidación mensual** con descarga en Excel.
 - Dos roles: INTERNO (administrador/consultor) y CLIENTE.
 - Creación, listado paginado, filtros, detalle y edición de tickets.
 - Cambio de estado reservado al equipo INTERNO; el cliente puede corregir asunto, descripción y severidad de sus tickets.
@@ -159,6 +160,26 @@ Reglas (tabla `time_entries`, migración `V7__time_entries.sql`):
 - Cada consultor corrige o elimina solo los registros que hizo o que se registraron a su nombre. El cliente los ve, pero no puede modificarlos.
 - Registrar, corregir o eliminar horas queda en el historial del ticket (`HORAS_REGISTRADAS`, `HORAS_CORREGIDAS`, `HORAS_ELIMINADAS`), con las horas y, si corresponde, el consultor.
 
+## Bolsas de horas y liquidación
+
+Una **bolsa** es el paquete de horas que una empresa compra para un periodo (por ejemplo, 40 h para noviembre). El equipo las administra en **Bolsas de horas** (`#/bolsas`). El cliente ve la suya en la tarjeta **Mi bolsa de horas** del inicio, y su detalle mensual en **Liquidación** (`#/liquidacion`).
+
+**Cómo se consume.** Las horas **facturables** registradas en tickets de la empresa, dentro de la vigencia, se descuentan **en orden de fecha**. Cuando la bolsa se agota, el resto es **excedente**, que se factura aparte. Un registro que cruza el límite se reparte entre bolsa y excedente, y las horas facturables de días sin bolsa también son excedente. El consumo se calcula siempre a partir de los registros (`BagAllocation`), sin guardarlo, así que corregir o borrar horas nunca deja una bolsa desactualizada.
+
+| Endpoint | Quién | Descripción |
+| --- | --- | --- |
+| `GET /api/bags?companyId=` | Todos (cliente: solo su empresa) | Bolsas con horas compradas, usadas, saldo, excedente, % de uso y estado (vigente, programada o vencida) |
+| `POST /api/bags`, `PUT /api/bags/{id}` | INTERNO | `{"companyId":1,"name":"Bolsa noviembre","minutes":2400,"startsOn":"2026-11-01","endsOn":"2026-11-30"}` |
+| `GET /api/settlements?companyId=&month=2026-11` | Todos (cliente: solo su empresa) | Liquidación del mes: totales, bolsas y cada hora con su cargo |
+| `GET /api/settlements/export.xlsx?companyId=&month=` | Todos (cliente: solo su empresa) | La misma liquidación en Excel (hojas **Resumen** y **Detalle**) |
+
+Reglas (tabla `hour_bags`, migración `V8__hour_bags.sql`):
+
+- Una empresa no puede tener dos bolsas con fechas que se crucen (`409`, indicando con cuál se cruza). Las horas compradas van en tramos de 15 minutos, desde 1 h.
+- **Avisos por correo:** al pasar el **80 %** y el **100 %** se avisa una sola vez a los clientes de la empresa y al equipo. Si el consumo vuelve a bajar (horas corregidas o bolsa ampliada), el aviso se rearma.
+- El medidor de consumo usa verde, ámbar desde el 80 % y rojo al agotarse, y siempre muestra el estado en texto con un ícono ("Disponible", "Por agotarse", "Agotada"), no solo con el color.
+- Como solo el mes en curso acepta cambios de horas, la liquidación de un mes cerrado no cambia después.
+
 ## Empresas, usuarios y perfil
 
 Las secciones **Empresas** (`#/empresas`) y **Usuarios** (`#/usuarios`) aparecen solo para el equipo INTERNO. Un cliente no las ve en el menú, y si escribe la dirección ve un aviso de acceso restringido. La API responde `403` en cualquier caso.
@@ -211,6 +232,7 @@ Cada usuario ya tiene un correo (es su usuario de acceso), así que no hace falt
 | Estado cambiado | El solicitante y el responsable, salvo quien hizo el cambio |
 | Ticket asignado | El nuevo responsable y el solicitante, salvo quien asignó |
 | Comentario nuevo | La otra parte de la conversación; las notas internas, solo al equipo |
+| Bolsa al 80 % o agotada | Los clientes de la empresa y el equipo interno, una vez por umbral |
 
 Editar el asunto o la descripción no envía correos.
 

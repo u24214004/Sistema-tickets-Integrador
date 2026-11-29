@@ -1047,6 +1047,9 @@ a.kpi:hover {
   font-weight: 600;
   margin: 0 0 3px;
 }
+.chart-card header .link-button {
+  white-space: nowrap;
+}
 .chart-card header .muted {
   font-size: 11px;
 }
@@ -1419,6 +1422,126 @@ a.kpi:hover {
 .week-days ul a:hover,
 .week-days ul a:focus-visible {
   background: #f4f7f2;
+}
+
+/* ---- Hour bags and settlement ---- */
+/* Meter: level color on the fill, a lighter step of the same hue on the track (dataviz spec). */
+.bag-meter {
+  display: grid;
+  gap: 6px;
+  min-width: 180px;
+}
+.bag-meter-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #d5ebdd;
+  overflow: hidden;
+}
+.bag-meter.compact .bag-meter-track {
+  height: 8px;
+}
+.bag-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--chart-series);
+}
+.bag-meter.warning .bag-meter-track {
+  background: #fdebc2;
+}
+.bag-meter.warning .bag-meter-fill {
+  background: #fab219;
+}
+.bag-meter.critical .bag-meter-track {
+  background: #f6d3d3;
+}
+.bag-meter.critical .bag-meter-fill {
+  background: #d03b3b;
+}
+.bag-meter-legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+.bag-level {
+  font-weight: 600;
+  color: #25372f;
+}
+.bag-meter.warning .bag-level span {
+  color: #a86f00;
+}
+.bag-meter.critical .bag-level span {
+  color: #b23a3a;
+}
+.meter-col {
+  min-width: 260px;
+}
+.badge.bag-status {
+  margin-bottom: 4px;
+}
+.badge.bag-status.vigente {
+  background: #e6f3ea;
+  color: #1d6b45;
+}
+.badge.bag-status.programada {
+  background: #e9edf7;
+  color: #4a5f86;
+}
+.badge.bag-status.vencida {
+  background: #eeeeec;
+  color: #6b6f6a;
+}
+.cell-note {
+  color: var(--ink-muted);
+}
+.overflow-tag {
+  color: #a33b1d;
+  font-weight: 600;
+}
+.error.soft {
+  background: #fdf7ea;
+  border-color: #efdcae;
+  color: #6b5414;
+  margin-bottom: 16px;
+}
+.settlement-filters {
+  margin-bottom: 16px;
+}
+.bag-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-bottom: 16px;
+}
+.bag-cards h2 {
+  font-size: 14px;
+  margin: 0 0 2px;
+}
+.bag-cards .muted {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+.bag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.bag-list-name {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.my-bag .bag-meter-track {
+  height: 14px;
+}
+.hours-fields.three {
+  grid-template-columns: 1fr 1fr 1fr;
 }
 
 /* ---- Administration and profile ---- */

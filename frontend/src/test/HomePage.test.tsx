@@ -63,12 +63,12 @@ const data: DashboardData = {
   ],
 };
 
-function mockFetch(body: unknown) {
-  const fetchMock = vi.fn().mockResolvedValue({
+function mockFetch(body: unknown, bags: unknown[] = []) {
+  const fetchMock = vi.fn().mockImplementation(async (url: string) => ({
     ok: true,
     status: 200,
-    json: async () => body,
-  });
+    json: async () => (url.endsWith("/bags") ? bags : body),
+  }));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }

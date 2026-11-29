@@ -45,6 +45,16 @@ public class NotificationDispatcher {
         }
     }
 
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onBagAlert(pe.edu.utp.tickets.bags.BagAlert alert) {
+        try {
+            planner.prepareBagAlert(alert).forEach(sender::deliver);
+        } catch (RuntimeException e) {
+            log.error("No se pudo preparar el aviso de la bolsa id={}", alert.bagId(), e);
+        }
+    }
+
     /** Retries failed e-mails (for example, the SMTP server was down) up to app.mail.max-attempts. */
     @Scheduled(initialDelayString = "${app.mail.retry-delay:PT2M}", fixedDelayString = "${app.mail.retry-delay:PT2M}")
     public void retryFailed() {

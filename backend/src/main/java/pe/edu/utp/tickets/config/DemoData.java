@@ -10,6 +10,8 @@ import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
+import pe.edu.utp.tickets.bags.BagDtos;
+import pe.edu.utp.tickets.bags.HourBagService;
 import pe.edu.utp.tickets.company.CompanyRepository;
 import pe.edu.utp.tickets.hours.TimeEntryDtos;
 import pe.edu.utp.tickets.hours.TimeEntryService;
@@ -26,6 +28,7 @@ public class DemoData implements CommandLineRunner {
     private final TicketService tickets;
     private final PasswordEncoder passwords;
     private final TimeEntryService hours;
+    private final HourBagService bags;
     private final String extraEmail;
 
     public DemoData(
@@ -34,6 +37,7 @@ public class DemoData implements CommandLineRunner {
             TicketService tickets,
             PasswordEncoder passwords,
             TimeEntryService hours,
+            HourBagService bags,
             @Value("${app.demo.extra-email:}") String extraEmail
     ) {
         this.companies = companies;
@@ -41,6 +45,7 @@ public class DemoData implements CommandLineRunner {
         this.tickets = tickets;
         this.passwords = passwords;
         this.hours = hours;
+        this.bags = bags;
         this.extraEmail = extraEmail == null ? "" : extraEmail.trim();
     }
 
@@ -90,6 +95,12 @@ public class DemoData implements CommandLineRunner {
 
         // Today's work, so the hours tab, "Mis horas" and the home page show real numbers.
         var today = java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"));
+        // This month's bags: Andina's small one ends up past half, ready to cross 80 % in a demo.
+        String month = today.getMonth().getDisplayName(java.time.format.TextStyle.FULL, new java.util.Locale("es", "PE"));
+        bags.create(team, new BagDtos.BagRequest(first.getId(), "Bolsa " + month + " " + today.getYear(), 240,
+                today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth()), "Soporte SAP FI/CO"));
+        bags.create(team, new BagDtos.BagRequest(second.getId(), "Bolsa " + month + " " + today.getYear(), 600,
+                today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth()), null));
         hours.log(consultant, invoice.id(), new TimeEntryDtos.EntryRequest(today, 90,
                 "Revisión del error de contabilización y del periodo contable", true, null));
         hours.log(consultant, invoice.id(), new TimeEntryDtos.EntryRequest(today, 45,

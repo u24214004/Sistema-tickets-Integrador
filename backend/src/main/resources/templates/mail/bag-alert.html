@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="${headline}">Bolsa de horas</title>
+</head>
+<body style="margin:0;padding:24px;background:#f4f5f0;font-family:Segoe UI,Arial,sans-serif;color:#2d3a24;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+         style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e1e5da;border-radius:10px;">
+    <tr>
+      <td style="padding:20px 28px;background:#1f4d3a;border-radius:10px 10px 0 0;color:#ffffff;font-size:13px;letter-spacing:1px;">
+        TECHCONSULTING PERÚ · BOLSAS DE HORAS
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;">
+        <p style="margin:0 0 6px;font-size:13px;color:#718064;">
+          Hola, <span th:text="${recipientName}">Usuario</span>
+        </p>
+        <h1 style="margin:0 0 12px;font-size:20px;" th:text="${headline}">Titular</h1>
+        <p style="margin:0 0 20px;font-size:14px;line-height:1.6;" th:text="${text}">Mensaje</p>
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+               style="border:1px solid #e1e5da;border-radius:8px;font-size:13px;">
+          <tr>
+            <td style="padding:12px 16px;border-bottom:1px solid #e1e5da;">
+              <strong th:text="${bagName}">Bolsa</strong> ·
+              <span th:text="${company}">Empresa</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:12px 16px;line-height:1.8;color:#4b5a40;">
+              Vigencia: <span th:text="${period}">periodo</span><br>
+              Horas compradas: <span th:text="${purchased}">40 h</span><br>
+              Horas usadas: <strong th:text="${consumed}">32 h</strong><br>
+              Saldo: <span th:text="${remaining}">8 h</span><br>
+              Excedente: <span th:text="${overflow}">0 h</span>
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin:24px 0 0;">
+          <a th:href="${link}" href="#"
+             style="display:inline-block;padding:10px 18px;background:#1f4d3a;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;">
+            Ver bolsas de horas
+          </a>
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 28px;font-size:11px;color:#8e9a82;border-top:1px solid #e1e5da;">
+        Aviso automático de consumo de horas. No respondas a esta dirección.
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
