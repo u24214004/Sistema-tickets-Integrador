@@ -176,7 +176,9 @@ describe("Bandeja enlazada", () => {
       json: async () =>
         url.endsWith("/tickets/9")
           ? ticket
-          : url.endsWith("/events") || url.endsWith("/agents")
+          : url.endsWith("/events") ||
+              url.endsWith("/agents") ||
+              url.endsWith("/comments")
             ? []
             : url.endsWith("/summary")
               ? { total: 1, open: 1, inProgress: 0, resolved: 0 }

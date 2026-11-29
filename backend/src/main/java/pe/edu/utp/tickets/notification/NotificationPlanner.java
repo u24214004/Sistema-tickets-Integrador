@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,9 @@ import pe.edu.utp.tickets.auth.AppUser;
 import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.report.ReportLabels;
+import pe.edu.utp.tickets.ticket.CommentRepository;
 import pe.edu.utp.tickets.ticket.Ticket;
+import pe.edu.utp.tickets.ticket.TicketComment;
 import pe.edu.utp.tickets.ticket.TicketRepository;
 
 /**
@@ -27,6 +30,8 @@ import pe.edu.utp.tickets.ticket.TicketRepository;
  *   <li>Creation: the requester (confirmation) and every internal user except the author.</li>
  *   <li>Status change: the requester and the responsible, except the author.</li>
  *   <li>Assignment: the new responsible and the requester, except the author.</li>
+ *   <li>Comment: the requester and the responsible (every internal user while nobody is
+ *   responsible), except the author. Internal notes never reach a client.</li>
  * </ul>
  */
 @Service
@@ -41,19 +46,22 @@ public class NotificationPlanner {
     private final NotificationRepository notifications;
     private final ITemplateEngine templates;
     private final MailSettings settings;
+    private final CommentRepository comments;
 
     public NotificationPlanner(
             TicketRepository tickets,
             UserRepository users,
             NotificationRepository notifications,
             ITemplateEngine templates,
-            MailSettings settings
+            MailSettings settings,
+            CommentRepository comments
     ) {
         this.tickets = tickets;
         this.users = users;
         this.notifications = notifications;
         this.templates = templates;
         this.settings = settings;
+        this.comments = comments;
     }
 
     /** @return ids of the notifications that must be sent now (none when mail is disabled) */
@@ -114,6 +122,29 @@ public class NotificationPlanner {
                         "[" + code + "] Estado actualizado: " + status, "Tu ticket cambió de estado", text);
                 add(recipients, activity, assignee, false,
                         "[" + code + "] Estado actualizado: " + status, "Un ticket a tu cargo cambió de estado", text);
+            }
+            case COMMENTED -> {
+                TicketComment comment = activity.commentId() == null
+                        ? null : comments.findById(activity.commentId()).orElse(null);
+                if (comment == null) {
+                    break;
+                }
+                String author = comment.getAuthor().getName();
+                String text = author + " escribió: «" + StringUtils.abbreviate(comment.getBody(), 300) + "»";
+                if (comment.isInternal()) {
+                    for (AppUser internal : assignee != null ? List.of(assignee) : users.findByRoleOrderByName(Role.INTERNO)) {
+                        add(recipients, activity, internal, false,
+                                "[" + code + "] Nota interna de " + author, "Nueva nota interna", text);
+                    }
+                } else {
+                    add(recipients, activity, requester, false,
+                            "[" + code + "] Nuevo comentario de " + author, "Hay un nuevo comentario en tu ticket", text);
+                    var team = assignee != null ? List.of(assignee) : users.findByRoleOrderByName(Role.INTERNO);
+                    for (AppUser internal : team) {
+                        add(recipients, activity, internal, false,
+                                "[" + code + "] Nuevo comentario de " + author, "Nuevo comentario en un ticket", text);
+                    }
+                }
             }
             case ASSIGNED -> {
                 if (assignee != null) {

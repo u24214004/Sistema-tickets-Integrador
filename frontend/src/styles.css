@@ -795,6 +795,121 @@ tbody tr:hover {
   font-size: 13px;
   margin: 4px 0 0;
 }
+.detail-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-top: 18px;
+}
+.detail-tabs button {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin-bottom: -1px;
+}
+.detail-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--green);
+  color: var(--green);
+  font-weight: 600;
+}
+.detail-tabpanel {
+  padding-top: 14px;
+}
+/* Inside the tab the history needs no separator or heading of its own. */
+.detail-tabpanel .timeline {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+.detail-tabpanel .timeline h4 {
+  display: none;
+}
+.comment-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.comment {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fafbf8;
+  margin-right: 40px;
+}
+.comment.own {
+  background: #eef5ee;
+  border-color: #d3e3d4;
+  margin: 0 0 0 40px;
+}
+.comment.internal {
+  background: #fdf7ea;
+  border-color: #efdcae;
+}
+.comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.comment-role {
+  font-size: 10px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.comment-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: #7a5a12;
+  background: #f6e7bf;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.comment-head time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.comment p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comments-empty {
+  font-size: 12px;
+}
+.comment-form label:first-child {
+  margin-top: 4px;
+}
+.comment-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 400;
+  font-size: 12px;
+}
+.checkbox input {
+  width: auto;
+}
 .timeline {
   border-top: 1px solid var(--border);
   padding-top: 18px;

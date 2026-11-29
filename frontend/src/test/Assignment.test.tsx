@@ -46,6 +46,7 @@ describe("Asignación de tickets", () => {
             { id: 5, name: "Lucía Ramos" },
           ];
         else if (url.endsWith("/tickets/9/events")) body = [];
+        else if (url.endsWith("/tickets/9/comments")) body = [];
         else if (url.endsWith("/tickets/9/assignee"))
           body = { ...ticket, assigneeId: 5, assigneeName: "Lucía Ramos" };
         else if (url.endsWith("/tickets/9")) body = ticket;

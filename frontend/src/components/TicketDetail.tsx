@@ -9,6 +9,7 @@ import {
   type Ticket,
 } from "../types";
 import Modal from "./Modal";
+import TicketComments from "./TicketComments";
 import TicketTimeline from "./TicketTimeline";
 export default function TicketDetail({
   ticket,
@@ -29,6 +30,7 @@ export default function TicketDetail({
   const [agents, setAgents] = useState<Agent[]>([]);
   const [assigning, setAssigning] = useState(false);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<"conversation" | "history">("conversation");
   useEffect(() => {
     if (!internal) return;
     let active = true;
@@ -126,11 +128,48 @@ export default function TicketDetail({
             <dd>{formatDate(ticket.createdAt)}</dd>
           </div>
         </dl>
-        <TicketTimeline
-          ticket={ticket}
-          token={session.token}
-          onExpired={onExpired}
-        />
+        <div className="detail-tabs" role="tablist" aria-label="Seguimiento">
+          <button
+            type="button"
+            role="tab"
+            id={`tab-conversation-${ticket.id}`}
+            aria-selected={tab === "conversation"}
+            aria-controls={`panel-${ticket.id}`}
+            onClick={() => setTab("conversation")}
+          >
+            Conversación
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id={`tab-history-${ticket.id}`}
+            aria-selected={tab === "history"}
+            aria-controls={`panel-${ticket.id}`}
+            onClick={() => setTab("history")}
+          >
+            Historial
+          </button>
+        </div>
+        <div
+          className="detail-tabpanel"
+          role="tabpanel"
+          id={`panel-${ticket.id}`}
+          aria-labelledby={`tab-${tab === "conversation" ? "conversation" : "history"}-${ticket.id}`}
+        >
+          {tab === "conversation" ? (
+            <TicketComments
+              ticket={ticket}
+              session={session}
+              onExpired={onExpired}
+            />
+          ) : (
+            <TicketTimeline
+              ticket={ticket}
+              token={session.token}
+              onExpired={onExpired}
+            />
+          )}
+        </div>
         {error ? (
           <div className="error" role="alert">
             {error}

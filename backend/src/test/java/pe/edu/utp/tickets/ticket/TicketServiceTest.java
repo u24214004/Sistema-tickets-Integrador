@@ -51,6 +51,9 @@ class TicketServiceTest {
     @Mock
     private ApplicationEventPublisher activity;
 
+    @Mock
+    private CommentRepository comments;
+
     @InjectMocks
     private TicketService service;
 
@@ -307,6 +310,33 @@ class TicketServiceTest {
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
         verifyNoInteractions(events);
+    }
+
+    @Test
+    void clientCannotWriteInternalNotes() {
+        when(tickets.findById(17L)).thenReturn(Optional.of(ticket(17L, acme)));
+
+        assertThatThrownBy(() -> service.addComment(client, 17L, new TicketDtos.CommentRequest("Hola", true)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(comments, events, activity);
+    }
+
+    @Test
+    void internalNoteIsSavedWithoutHistoryEvent() {
+        when(tickets.findById(18L)).thenReturn(Optional.of(ticket(18L, acme)));
+        when(comments.save(any(TicketComment.class))).thenAnswer(call -> {
+            TicketComment c = call.getArgument(0);
+            ReflectionTestUtils.setField(c, "id", 70L);
+            return c;
+        });
+
+        var view = service.addComment(agent, 18L, new TicketDtos.CommentRequest("  Revisar contrato  ", true));
+
+        assertThat(view.internal()).isTrue();
+        assertThat(view.body()).isEqualTo("Revisar contrato");
+        verifyNoInteractions(events);
+        verify(activity).publishEvent(TicketActivity.commented(18L, 20L, 70L));
     }
 
     @ParameterizedTest
