@@ -13,6 +13,21 @@ spring:
     hibernate:
       # Flyway owns the schema; Hibernate only checks that entities match it.
       ddl-auto: validate
+  mail:
+    # SMTP server. Development uses Mailpit (compose.yml); see README for Gmail.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  thymeleaf:
+    # Only used for e-mail templates; the web UI is the React bundle.
+    check-template-location: false
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -31,6 +46,10 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    mail:
+      # E-mail is not critical: an SMTP outage must not mark the app as DOWN (failed mails are retried).
+      enabled: false
   info:
     java:
       enabled: true
@@ -45,10 +64,21 @@ app:
   jwt-secret: ${JWT_SECRET:}
   demo:
     enabled: false
+    # Optional extra CLIENTE account (Andina, password Demo2026!) to receive real e-mails in demos.
+    extra-email: ${DEMO_EXTRA_EMAIL:}
   cors-origin: ${CORS_ORIGIN:http://localhost:5173}
   metrics:
     # Password Prometheus uses (user "prometheus"). Empty keeps /actuator/prometheus closed.
     password: ${METRICS_PASSWORD:}
+  mail:
+    # false: notifications are stored as OMITIDO and no SMTP server is contacted.
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:TechConsulting Soporte <no-reply@techconsulting.local>}
+    # Sends every e-mail to this address instead (demos with fictitious accounts).
+    redirect-to: ${MAIL_REDIRECT_TO:}
+    base-url: ${APP_BASE_URL:http://localhost:5173}
+    max-attempts: 3
+    retry-delay: ${MAIL_RETRY_DELAY:PT2M}
   login:
     max-failures-per-account: ${LOGIN_MAX_FAILURES_PER_ACCOUNT:5}
     max-failures-per-address: ${LOGIN_MAX_FAILURES_PER_ADDRESS:20}

@@ -14,6 +14,21 @@ set "JWT_SECRET=CAMBIAR"
 REM Clave del usuario "prometheus" para /actuator/prometheus. Vacia = metricas cerradas.
 REM Debe coincidir con monitoring\prometheus\metrics-password.txt.
 set "METRICS_PASSWORD="
+REM ==== Correo (opcional) ====
+REM MAIL_ENABLED=false guarda las notificaciones como OMITIDO sin enviarlas.
+REM Gmail: usa una contrasena de aplicacion (requiere verificacion en 2 pasos), no tu clave normal.
+set "MAIL_ENABLED=false"
+set "MAIL_HOST=smtp.gmail.com"
+set "MAIL_PORT=587"
+set "MAIL_SMTP_AUTH=true"
+set "MAIL_STARTTLS=true"
+set "MAIL_USERNAME="
+set "MAIL_PASSWORD="
+REM Con Gmail, el remitente debe ser la misma cuenta de MAIL_USERNAME.
+set "MAIL_FROM="
+REM Opcional: envia todos los correos a esta direccion (demostraciones con cuentas ficticias).
+set "MAIL_REDIRECT_TO="
+set "APP_BASE_URL=http://localhost:8080"
 set "SERVER_PORT=8080"
 REM 127.0.0.1 solo atiende en esta maquina; usa 0.0.0.0 detras de un proxy HTTPS.
 set "SERVER_ADDRESS=127.0.0.1"

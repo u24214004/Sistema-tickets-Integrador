@@ -1,5 +1,6 @@
 package pe.edu.utp.tickets.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,17 +23,20 @@ public class DemoData implements CommandLineRunner {
     private final UserRepository users;
     private final TicketService tickets;
     private final PasswordEncoder passwords;
+    private final String extraEmail;
 
     public DemoData(
             CompanyRepository companies,
             UserRepository users,
             TicketService tickets,
-            PasswordEncoder passwords
+            PasswordEncoder passwords,
+            @Value("${app.demo.extra-email:}") String extraEmail
     ) {
         this.companies = companies;
         this.users = users;
         this.tickets = tickets;
         this.passwords = passwords;
+        this.extraEmail = extraEmail == null ? "" : extraEmail.trim();
     }
 
     @Override
@@ -51,6 +55,10 @@ public class DemoData implements CommandLineRunner {
         AppUser consultant = users.save(new AppUser("Lucía Ramos", "consultor@demo.local", hash, Role.INTERNO, null));
         AppUser client = users.save(new AppUser("Valeria Mendoza", "cliente@demo.local", hash, Role.CLIENTE, first));
         AppUser other = users.save(new AppUser("Diego Torres", "otrocliente@demo.local", hash, Role.CLIENTE, second));
+        if (!extraEmail.isEmpty()) {
+            // Real inbox for testing e-mail notifications; the address lives only in the local .env.
+            users.save(new AppUser("Usuario de prueba", extraEmail.toLowerCase(), hash, Role.CLIENTE, first));
+        }
 
         var invoice = tickets.create(client, new TicketDtos.CreateRequest(
                 "Error al contabilizar una factura",

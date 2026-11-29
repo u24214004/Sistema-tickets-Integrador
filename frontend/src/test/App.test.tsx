@@ -39,6 +39,29 @@ describe("Acceso a la mesa de servicio", () => {
       screen.queryByRole("button", { name: "Nuevo ticket" }),
     ).not.toBeInTheDocument();
   });
+  it("indica revisar el backend cuando el proxy responde sin JSON", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => {
+          throw new SyntaxError("Unexpected end of JSON input");
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(
+      screen.getByLabelText("Correo electrónico"),
+      "equipo@demo.local",
+    );
+    await user.type(screen.getByLabelText("Contraseña"), "Demo2026!");
+    await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Verifica que el backend esté iniciado",
+    );
+  });
   it("permite crear un ticket después de autenticarse", async () => {
     const ticket = {
       id: 9,

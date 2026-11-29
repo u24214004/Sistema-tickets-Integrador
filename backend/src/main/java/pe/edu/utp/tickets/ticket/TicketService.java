@@ -7,6 +7,7 @@ import java.util.Objects;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -19,6 +20,7 @@ import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
 import pe.edu.utp.tickets.company.CompanyRepository;
+import pe.edu.utp.tickets.notification.TicketActivity;
 
 @Service
 @Transactional(readOnly = true)
@@ -30,17 +32,20 @@ public class TicketService {
     private final CompanyRepository companies;
     private final EventRepository events;
     private final UserRepository users;
+    private final ApplicationEventPublisher activity;
 
     public TicketService(
             TicketRepository tickets,
             CompanyRepository companies,
             EventRepository events,
-            UserRepository users
+            UserRepository users,
+            ApplicationEventPublisher activity
     ) {
         this.tickets = tickets;
         this.companies = companies;
         this.events = events;
         this.users = users;
+        this.activity = activity;
     }
 
     @Transactional
@@ -63,6 +68,7 @@ public class TicketService {
 
         Ticket ticket = tickets.save(new Ticket(company, actor, request.title(), request.description(), request.severity()));
         events.save(TicketEvent.created(ticket, actor));
+        activity.publishEvent(TicketActivity.created(ticket.getId(), actor.getId()));
 
         log.info("Ticket creado id={} empresa_id={} actor_id={}", ticket.getId(), companyId, actor.getId());
         return TicketDtos.View.of(ticket);
@@ -125,6 +131,7 @@ public class TicketService {
         if (!Objects.equals(previousId, newId)) {
             ticket.assignTo(assignee);
             events.save(TicketEvent.assigned(ticket, actor, assignee));
+            activity.publishEvent(TicketActivity.assigned(ticket.getId(), actor.getId()));
             log.info("Ticket asignado id={} responsable_id={} actor_id={}", ticket.getId(), newId, actor.getId());
         }
         return TicketDtos.View.of(ticket);
@@ -224,6 +231,7 @@ public class TicketService {
     private void recordChanges(AppUser actor, Ticket ticket, Snapshot before) {
         if (before.status() != ticket.getStatus()) {
             events.save(TicketEvent.statusChanged(ticket, actor, before.status(), ticket.getStatus()));
+            activity.publishEvent(TicketActivity.statusChanged(ticket.getId(), actor.getId(), before.status()));
         }
 
         var fields = new ArrayList<String>();
