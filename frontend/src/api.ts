@@ -32,8 +32,11 @@ export async function request<T>(
   try {
     body = await response.json();
   } catch {
+    // A 5xx without JSON usually comes from the dev proxy when the backend is not running yet.
     throw new ApiError(
-      "El servicio no devolvió una respuesta válida.",
+      response.status >= 500
+        ? "No pudimos conectar con el servidor. Verifica que el backend esté iniciado e inténtalo nuevamente."
+        : "El servicio no devolvió una respuesta válida.",
       response.status,
     );
   }

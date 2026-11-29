@@ -19,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -30,6 +31,7 @@ import pe.edu.utp.tickets.auth.Role;
 import pe.edu.utp.tickets.auth.UserRepository;
 import pe.edu.utp.tickets.company.Company;
 import pe.edu.utp.tickets.company.CompanyRepository;
+import pe.edu.utp.tickets.notification.TicketActivity;
 
 @ExtendWith(MockitoExtension.class)
 class TicketServiceTest {
@@ -45,6 +47,9 @@ class TicketServiceTest {
 
     @Mock
     private UserRepository users;
+
+    @Mock
+    private ApplicationEventPublisher activity;
 
     @InjectMocks
     private TicketService service;
@@ -74,6 +79,7 @@ class TicketServiceTest {
         verify(events).save(event.capture());
         assertThat(event.getValue().getActor()).isSameAs(client);
         assertThat(event.getValue().getTicket().getId()).isEqualTo(100L);
+        verify(activity).publishEvent(TicketActivity.created(100L, 10L));
     }
 
     @Test
@@ -205,6 +211,7 @@ class TicketServiceTest {
         assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.EDITED);
         assertThat(event.getValue().getDetail()).isEqualTo("asunto, severidad");
         assertThat(event.getValue().getActor()).isSameAs(client);
+        verifyNoInteractions(activity);
     }
 
     @Test
@@ -225,6 +232,7 @@ class TicketServiceTest {
         assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.STATUS_CHANGED);
         assertThat(event.getValue().getDetail()).isEqualTo("ABIERTO -> EN_PROCESO");
         assertThat(event.getValue().getActor()).isSameAs(agent);
+        verify(activity).publishEvent(TicketActivity.statusChanged(12L, 20L, TicketStatus.ABIERTO));
     }
 
     @Test
@@ -260,6 +268,7 @@ class TicketServiceTest {
         verify(events).save(event.capture());
         assertThat(event.getValue().getAction()).isEqualTo(TicketEvent.ASSIGNED);
         assertThat(event.getValue().getDetail()).isEqualTo("Usuario 21");
+        verify(activity).publishEvent(TicketActivity.assigned(14L, 20L));
     }
 
     @Test
@@ -275,7 +284,7 @@ class TicketServiceTest {
         service.assign(agent, 15L, new TicketDtos.AssignRequest(21L));
 
         // Then
-        verifyNoInteractions(events);
+        verifyNoInteractions(events, activity);
     }
 
     @Test

@@ -15,6 +15,7 @@ Primer incremento del APF3 del curso Integrador I, UTP. Implementa acceso y gest
 - Historial en `ticket_events` dentro de la misma transacción: creación (`CREACION`), cambio de estado (`CAMBIO_ESTADO`, con estado anterior y nuevo) y edición (`EDICION`, con los campos modificados) y asignación (`ASIGNACION`, con el nombre del responsable). El detalle del ticket muestra este historial como línea de tiempo, con autor y fecha de cada movimiento.
 - Migraciones Flyway, Logback con rotación y Commons Lang para normalización.
 - Exportación Excel de tickets con Apache POI y resúmenes preparados con Guava.
+- Notificaciones por correo al crear, asignar o cambiar el estado de un ticket, con plantilla HTML (Thymeleaf), envío asíncrono y reintentos.
 
 ## Tecnologías
 
@@ -44,7 +45,7 @@ docker compose -p tickets-apf3 up -d --wait
 .\scripts\Start-Backend.ps1 -SeedDemo
 ```
 
-Ejecuta el frontend en otra terminal. Docker publica PostgreSQL en 55432, sin interferir con un servidor instalado en 5432. Los datos se conservan en el volumen tickets-apf3_tickets_data. `-SeedDemo` crea cuentas ficticias solo si no hay usuarios; no usarlo para datos reales. Para posteriores arranques puedes omitirlo.
+Ejecuta el frontend en otra terminal. Docker también levanta Mailpit, que recibe los correos en http://localhost:8025 sin enviarlos a nadie. Docker publica PostgreSQL en 55432, sin interferir con un servidor instalado en 5432. Los datos se conservan en el volumen tickets-apf3_tickets_data. `-SeedDemo` crea cuentas ficticias solo si no hay usuarios; no usarlo para datos reales. Para posteriores arranques puedes omitirlo.
 
 Para usar tu propio PostgreSQL, configura DB_URL, DB_USER y DB_PASSWORD en .env. El usuario necesita permisos de creación de tablas en una base dedicada. Configura también JWT_SECRET con al menos 32 bytes. El arranque normal requiere este secreto y no crea cuentas de prueba automáticamente.
 
@@ -127,6 +128,40 @@ Problemas frecuentes:
 
 Un CLIENTE que intenta asignar recibe `403`, y asignar a un usuario CLIENTE responde `400`. Asignar al mismo responsable no genera un nuevo evento. La columna `tickets.assignee_id` se crea con la migración `V3__ticket_assignee.sql`.
 
+## Notificaciones por correo
+
+Cada usuario ya tiene un correo (es su usuario de acceso), así que no hace falta un campo nuevo.
+
+| Evento | Quién recibe el correo |
+| --- | --- |
+| Ticket creado | El solicitante (confirmación) y todo el equipo INTERNO, salvo quien lo creó |
+| Estado cambiado | El solicitante y el responsable, salvo quien hizo el cambio |
+| Ticket asignado | El nuevo responsable y el solicitante, salvo quien asignó |
+
+Editar el asunto o la descripción no envía correos.
+
+**Cómo funciona.** `TicketService` publica un evento `TicketActivity`. El `NotificationDispatcher` lo procesa recién cuando la transacción se confirma (`@TransactionalEventListener(AFTER_COMMIT)`) y en otro hilo (`@Async`): el usuario no espera al servidor de correo, y si este falla, el cambio del ticket no se pierde. Cada correo queda en la tabla `notifications` (migración `V4__notifications.sql`) con estado `PENDIENTE`, `ENVIADO`, `FALLIDO` u `OMITIDO`. Los fallidos se reintentan cada 2 minutos, hasta 3 intentos. La plantilla `templates/mail/ticket-notification.html` escapa el texto del usuario, así que un asunto no puede inyectar HTML. La métrica `tickets_notifications_total{status}` cuenta los enviados y fallidos. El indicador de salud de correo está desactivado: una caída del SMTP no pone la app en `DOWN`.
+
+| Perfil | Comportamiento por defecto |
+| --- | --- |
+| `dev` | Envía a Mailpit (`localhost:1025`); bandeja en http://localhost:8025 |
+| `demo`, `test`, `prod` | `MAIL_ENABLED=false`: guarda los correos como `OMITIDO` sin contactar ningún servidor |
+
+**Enviar con Gmail (gratis).** Activa la verificación en 2 pasos en la cuenta de Google y crea una *contraseña de aplicación* (Cuenta de Google → Seguridad → Contraseñas de aplicaciones). Luego agrega a `.env`, o a `iniciar-tickets.bat` en producción:
+
+```properties
+MAIL_ENABLED=true
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_SMTP_AUTH=true
+MAIL_STARTTLS=true
+MAIL_USERNAME=tu-cuenta@gmail.com
+MAIL_PASSWORD=contraseña-de-aplicación-de-16-letras
+MAIL_FROM=tu-cuenta@gmail.com
+```
+
+Gmail limita la cantidad de envíos diarios, de sobra para una demostración. Las cuentas demo usan `@demo.local`, que no existe: para la sustentación define `MAIL_REDIRECT_TO=tu-correo@gmail.com` y todos los correos llegarán a esa bandeja, con el destinatario original indicado en el asunto. Para que el botón del correo abra la app correcta, ajusta `APP_BASE_URL`.
+
 ## Exportar tickets a Excel (POI + Guava)
 
 En la bandeja pulsa **Exportar Excel**. El archivo `tickets.xlsx` contiene detalle de tickets y una hoja de resumen por estado y severidad. Respeta los filtros activos, incluye todas las páginas y mantiene los permisos de cada empresa. El máximo predeterminado es 5000 tickets: si se excede, se pide filtrar, sin truncar el archivo.
@@ -141,7 +176,7 @@ Reinicia el backend después de actualizar las dependencias.
 
 ## Monitoreo (Actuator, Prometheus y Grafana)
 
-La app publica métricas con Micrometer en `/actuator/prometheus`: tráfico, latencia con histograma para el p95, errores, JVM, CPU, pool de conexiones HikariCP y la métrica propia `tickets_login_attempts_total`. El endpoint exige el usuario `prometheus` con la contraseña de `METRICS_PASSWORD`; si la variable está vacía, las métricas quedan cerradas. `/actuator/health` sigue siendo público.
+La app publica métricas con Micrometer en `/actuator/prometheus`: tráfico, latencia con histograma para el p95, errores, JVM, CPU, pool de conexiones HikariCP y las métricas propias `tickets_login_attempts_total` y `tickets_notifications_total`. El endpoint exige el usuario `prometheus` con la contraseña de `METRICS_PASSWORD`; si la variable está vacía, las métricas quedan cerradas. `/actuator/health` sigue siendo público.
 
 | Archivo | Contenido |
 | --- | --- |
